@@ -19,11 +19,10 @@ With npm, you need Node 24 or later. Check your version with `node --version`, t
 $ npm install -g redline-tui
 ```
 
-With Homebrew, add the tap and install the formula:
+With Homebrew, install from the `odonckers/tap` tap:
 
 ```sh
-$ brew tap odonckers/redline https://github.com/odonckers/redline
-$ brew install redline
+$ brew install odonckers/tap/redline
 ```
 
 Both ways give you a `redline` command. Check that your shell finds it:

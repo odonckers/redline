@@ -4,8 +4,12 @@
 #
 # 1. Builds native binaries for macOS and Linux, on Intel and Arm.
 # 2. Creates the GitHub release with the binaries and notes from git-cliff.
-# 3. Publishes redline-tui to npm (needs the NPM_TOKEN secret).
-# 4. Opens a pull request that points the Homebrew formula at the new binaries.
+# 3. Waits for approval of the `release` environment.
+# 4. Publishes redline-tui to npm with trusted publishing (no token).
+# 5. Pushes the new formula to the Homebrew tap, odonckers/homebrew-tap.
+#
+# The `release` environment, and the TAP_DEPLOY_KEY secret in it, come from
+# odonckers/infra. See docs/releasing.md.
 
 name: Release
 
@@ -90,6 +94,7 @@ jobs:
     name: Publish to npm
     needs: [check, release]
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: read
       id-token: write
@@ -99,45 +104,45 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
       - run: npm ci
       - name: Publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::warning::NPM_TOKEN isn't set, so redline-tui wasn't published."
+          if ! npm view redline-tui name > /dev/null 2>&1; then
+            echo "::warning::redline-tui isn't on npm yet. Publish this version by hand once, then link trusted publishing (docs/releasing.md)."
             exit 0
           fi
           npm publish --provenance --access public
 
   homebrew:
-    name: Update the Homebrew formula
+    name: Update the Homebrew tap
     needs: [check, release]
     runs-on: ubuntu-latest
+    environment: release
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          path: redline
+      - uses: actions/checkout@v7
+        with:
+          repository: odonckers/homebrew-tap
+          ssh-key: ${{ secrets.TAP_DEPLOY_KEY }}
+          path: tap
       - uses: actions/download-artifact@v8
         with:
           path: release
           merge-multiple: true
-      - name: Open a pull request
+      - name: Push the formula
+        working-directory: tap
         env:
-          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.check.outputs.version }}
         run: |
-          node scripts/formula.mjs "$VERSION" release
-          branch="formula-v$VERSION"
+          node ../redline/scripts/formula.mjs "$VERSION" ../release
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
           git add Formula/redline.rb
-          git commit -m "chore(brew): update the formula to v$VERSION"
-          git push origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "chore(brew): update the formula to v$VERSION" \
-            --body "Points the Homebrew formula at the v$VERSION binaries."
+          git commit -m "redline $VERSION"
+          git push origin HEAD
