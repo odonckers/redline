@@ -22,7 +22,7 @@ function respond(...replies: (() => Response)[]): { fetch: typeof fetch; urls: s
   const urls: string[] = []
   return {
     urls,
-    fetch: (async (input: RequestInfo | URL) => {
+    fetch: (async (input: string | URL | Request) => {
       urls.push(String(input))
       const next = replies.shift()
       if (!next) throw new Error("No more replies")

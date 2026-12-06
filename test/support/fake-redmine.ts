@@ -92,7 +92,7 @@ export function fakeRedmine(data: FakeIssue[] = issues(120), token = "secret"): 
   let throttled = 0
   let retryAfter: string | undefined
 
-  const handle = async (input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
+  const handle = async (input: string | URL | Request, init: RequestInit = {}): Promise<Response> => {
     const url = new URL(input instanceof Request ? input.url : String(input))
     const method = init.method ?? "GET"
     const headers = new Headers(init.headers)

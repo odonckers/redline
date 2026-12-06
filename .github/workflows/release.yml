@@ -1,0 +1,143 @@
+# Releases a version when its tag is pushed (v0.1.0). Make one with
+# `npm version <patch|minor|major>`, which updates the version, CHANGELOG.md
+# and the tag, then push with `git push --follow-tags`.
+#
+# 1. Builds native binaries for macOS and Linux, on Intel and Arm.
+# 2. Creates the GitHub release with the binaries and notes from git-cliff.
+# 3. Publishes redline-tui to npm (needs the NPM_TOKEN secret).
+# 4. Opens a pull request that points the Homebrew formula at the new binaries.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test "$version" = "$(node -p 'require("./package.json").version')" \
+            || { echo "::error::The tag $GITHUB_REF_NAME doesn't match package.json"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  binaries:
+    name: Binary (${{ matrix.target }})
+    needs: check
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - { target: darwin-arm64, runner: macos-latest }
+          - { target: darwin-x64, runner: macos-13 }
+          - { target: linux-x64, runner: ubuntu-latest }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native
+      - name: Package
+        run: |
+          strip bin/redline || true
+          ./bin/redline --version
+          tar -czf "redline-${{ matrix.target }}.tar.gz" -C bin redline
+          shasum -a 256 "redline-${{ matrix.target }}.tar.gz" > "redline-${{ matrix.target }}.tar.gz.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: redline-${{ matrix.target }}
+          path: redline-${{ matrix.target }}.tar.gz*
+
+  release:
+    name: GitHub release
+    needs: [check, binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+      - name: Notes
+        uses: orhun/git-cliff-action@v4
+        with:
+          args: --latest --strip header
+        env:
+          OUTPUT: notes.md
+      - uses: softprops/action-gh-release@v3
+        with:
+          body_path: notes.md
+          files: release/*
+
+  npm:
+    name: Publish to npm
+    needs: [check, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::warning::NPM_TOKEN isn't set, so redline-tui wasn't published."
+            exit 0
+          fi
+          npm publish --provenance --access public
+
+  homebrew:
+    name: Update the Homebrew formula
+    needs: [check, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          node scripts/formula.mjs "$VERSION" release
+          branch="formula-v$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add Formula/redline.rb
+          git commit -m "chore(brew): update the formula to v$VERSION"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "chore(brew): update the formula to v$VERSION" \
+            --body "Points the Homebrew formula at the v$VERSION binaries."

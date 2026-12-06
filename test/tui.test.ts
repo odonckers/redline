@@ -4,6 +4,7 @@ import { createTestApp } from "tui"
 import { parseConfig } from "../src/config/config.ts"
 import { createWorkspace } from "../src/core/workspace.ts"
 import { createController } from "../src/tui/app.ts"
+import type { Overlay } from "../src/tui/state.ts"
 import { fakeRedmine } from "./support/fake-redmine.ts"
 
 const COLUMNS = 140
@@ -129,7 +130,8 @@ describe("tui", () => {
     app.press("escape")
     assert.equal(controller.store.state.overlay, null)
     app.press("c")
-    const overlay = controller.store.state.overlay
+    const current = (): Overlay | null => controller.store.state.overlay
+    const overlay = current()
     assert.equal(overlay?.kind === "comment" ? overlay.value : "", "Half a thought")
   })
 

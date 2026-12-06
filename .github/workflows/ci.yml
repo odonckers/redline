@@ -1,0 +1,87 @@
+# Type-checks and tests every push and pull request, builds the native
+# binary on Linux and macOS, and runs the provider against a real Redmine.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: The npm package builds and runs
+        run: |
+          npm run build
+          node dist/cli.js --version
+
+  redmine:
+    name: Against Redmine ${{ matrix.redmine }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        redmine: ["6.1", "7"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start and seed Redmine
+        env:
+          REDMINE_VERSION: ${{ matrix.redmine }}
+        run: |
+          docker compose -f dev/redmine/compose.yaml up -d
+          key="$(dev/redmine/seed.sh | tail -n 1 | sed 's/^REDLINE_TEST_API_KEY=//')"
+          echo "::add-mask::$key"
+          echo "REDLINE_TEST_KEY=$key" >> "$GITHUB_ENV"
+      - name: Live tests
+        env:
+          REDLINE_TEST_URL: http://localhost:3000
+        run: node --test test/live.test.ts
+
+  native:
+    name: Native build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native
+      - name: Smoke test
+        run: |
+          ./bin/redline --version
+          ./bin/redline --help
+          export REDLINE_CONFIG="$RUNNER_TEMP/redline.toml" REDLINE_WORK_TOKEN=x
+          ./bin/redline config init
+          # The template's example server doesn't exist: the query must fail
+          # by naming it, which proves config, query and fetch all run.
+          ./bin/redline query status:open 2>&1 | tee out.txt || true
+          grep -q "redmine.example.com" out.txt
