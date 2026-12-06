@@ -131,7 +131,8 @@ statuses.
 
 The [website](https://odonckers.github.io/redline/) has the getting started
 guide, the query language, every key and how Redline paces requests.
-[docs/design.md](docs/design.md) explains how it's built.
+[docs/design.md](docs/design.md) explains how it's built, and
+[docs/releasing.md](docs/releasing.md) how a release ships.
 
 ## Contributing
 
