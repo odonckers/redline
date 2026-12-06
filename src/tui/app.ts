@@ -254,6 +254,6 @@ export async function runTui(config: Config, paths: Paths, extra: Partial<AppOpt
   })
   redraw = app.redraw
   stop = app.stop
-  controller.store.start()
+  void controller.store.start()
   await app.done()
 }

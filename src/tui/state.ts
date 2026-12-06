@@ -136,7 +136,6 @@ export function sortItems(items: Item[], query: Query): Item[] {
  * and answers from trackers change it and call `redraw`.
  */
 export function createStore(config: Config, workspace: Workspace, redraw: () => void) {
-  let generation = 0
   const initial =
     config.views.length > 0 || workspace.slots.filter((slot) => slot.ready).length > 1
       ? MY_WORK
@@ -221,7 +220,6 @@ export function createStore(config: Config, workspace: Workspace, redraw: () => 
       say(parsed.error, "error")
       return
     }
-    const mine = options.append ? generation : ++generation
     if (!options.append) {
       const keep = state.list.source.id === source.id ? state.list.cursor : 0
       state.list = emptyList(source)
@@ -245,7 +243,7 @@ export function createStore(config: Config, workspace: Workspace, redraw: () => 
           ...(cursor === null
             ? {
                 onUpdate: (newer: Results) => {
-                  if (mine !== generation || state.list !== list) return
+                  if (state.list !== list) return
                   merge(list, [[name, newer]], parsed.query, false)
                   redraw()
                 },
@@ -255,7 +253,7 @@ export function createStore(config: Config, workspace: Workspace, redraw: () => 
         return [name, results]
       }),
     )
-    if (mine !== generation || state.list !== list) return
+    if (state.list !== list) return
     const done = settled.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []))
     const failures = settled.flatMap((outcome, index) => (outcome.status === "rejected" ? [`${names[index]}: ${errorText(outcome.reason)}`] : []))
     merge(list, done, parsed.query, options.append ?? false)
@@ -344,9 +342,8 @@ export function createStore(config: Config, workspace: Workspace, redraw: () => 
     visibleItems,
     visibleRows,
     openItem,
-    start(): void {
-      void loadSidebar()
-      void load(state.list.source)
+    start(): Promise<unknown> {
+      return Promise.all([loadSidebar(), load(state.list.source)])
     },
     selectedItem(): Item | null {
       if (state.pane === "detail" && state.detail) return state.detail.item

@@ -26,7 +26,7 @@ async function start(views = "") {
     app.resize(COLUMNS, ROWS + 1)
     app.resize(COLUMNS, ROWS)
   }
-  controller.store.start()
+  const started = controller.store.start()
   const settle = async () => {
     for (let i = 0; i < 50 && (controller.store.state.list.loading || controller.store.state.detail?.loading); i++) {
       await new Promise((resolve) => setTimeout(resolve, 10))
@@ -34,7 +34,8 @@ async function start(views = "") {
     await new Promise((resolve) => setTimeout(resolve, 20))
     refresh()
   }
-  await settle()
+  await started
+  refresh()
   const screen = () => app.screen().join("\n")
   return { app, fake, controller, screen, settle, quit: () => quit }
 }
