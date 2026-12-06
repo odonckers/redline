@@ -1,6 +1,6 @@
 import type { Cache } from "../../core/cache.ts"
 import { list, maybeRecord, maybeText, record, text } from "../../core/read.ts"
-import { createTransport } from "../../core/transport.ts"
+import { createTransport, type Params } from "../../core/transport.ts"
 import type { ItemDetail, Person, Project, Status } from "../../core/types.ts"
 import type { ProviderConfig } from "../../config/config.ts"
 import {
@@ -41,15 +41,18 @@ export function createRedmine(options: RedmineOptions): Provider {
     ...(options.fetch ? { fetch: options.fetch } : {}),
   })
 
-  function catalogGet<T>(path: string, parse: (body: unknown) => T, reload = false) {
-    return transport.get(path, {}, { fresh: reload ? 0 : fresh.catalog, parse }).then((got) => got.value)
+  const none: Params = {}
+
+  async function catalogGet(path: string, reload: boolean): Promise<unknown> {
+    const got = await transport.get(path, none, { fresh: reload ? 0 : fresh.catalog, parse: (body) => body })
+    return got.value
   }
 
   async function catalog(reload = false): Promise<Catalog> {
     const [statuses, trackers, priorities] = await Promise.all([
-      catalogGet("issue_statuses.json", (body) => body, reload),
-      catalogGet("trackers.json", (body) => body, reload),
-      catalogGet("enumerations/issue_priorities.json", (body) => body, reload),
+      catalogGet("issue_statuses.json", reload),
+      catalogGet("trackers.json", reload),
+      catalogGet("enumerations/issue_priorities.json", reload),
     ])
     return catalogOf(statuses, trackers, priorities)
   }
@@ -57,9 +60,10 @@ export function createRedmine(options: RedmineOptions): Provider {
   async function projects(reload = false): Promise<Project[]> {
     const all: Project[] = []
     for (let offset = 0; ; offset += MAX_PAGE_SIZE) {
+      const params: Params = { limit: MAX_PAGE_SIZE, offset }
       const got = await transport.get(
         "projects.json",
-        { limit: MAX_PAGE_SIZE, offset },
+        params,
         { fresh: reload ? 0 : fresh.catalog, parse: (body) => record(body, "projects reply") },
       )
       const page = list(got.value.projects, "projects").map((value) => projectOf(value, config.name, base))
@@ -73,7 +77,7 @@ export function createRedmine(options: RedmineOptions): Provider {
     const [known, projectList] = await Promise.all([catalog(), projects()])
     const compiled = compile(request.query, { catalog: known, projects: projectList, naming })
     const offset = Number(request.cursor ?? 0)
-    const params = { ...compiled.params, offset, limit: PAGE_SIZE }
+    const params: Params = { ...compiled.params, offset, limit: PAGE_SIZE }
     const toResult = (body: unknown, at: number): ListResult => {
       const page = pageOf(body)
       const items = page.items.map((value) => itemOf(value, config.name, base, known, naming))
@@ -108,7 +112,7 @@ export function createRedmine(options: RedmineOptions): Provider {
     where: config.url.host,
 
     async me(): Promise<Person> {
-      const got = await transport.get("users/current.json", {}, {
+      const got = await transport.get("users/current.json", none, {
         fresh: fresh.catalog,
         parse: (body) => {
           const user = record(record(body, "reply").user, "user")
@@ -126,7 +130,8 @@ export function createRedmine(options: RedmineOptions): Provider {
     async item(id: string, request: ItemRequest = {}): Promise<ItemDetail> {
       const known = await catalog()
       const onUpdate = request.onUpdate
-      const got = await transport.get(`issues/${id}.json`, { include: "journals,children" }, {
+      const params: Params = { include: "journals,children" }
+      const got = await transport.get(`issues/${id}.json`, params, {
         fresh: request.reload ? 0 : fresh.items,
         parse: (body) => detailOf(body, config.name, base, known, naming),
         ...(onUpdate && !request.reload ? { onUpdate } : {}),
@@ -136,7 +141,8 @@ export function createRedmine(options: RedmineOptions): Provider {
 
     async transitions(id: string): Promise<Status[]> {
       const known = await catalog()
-      const got = await transport.get(`issues/${id}.json`, { include: "allowed_statuses" }, {
+      const params: Params = { include: "allowed_statuses" }
+      const got = await transport.get(`issues/${id}.json`, params, {
         fresh: fresh.items,
         parse: (body) => {
           const issue = record(record(body, "reply").issue, "issue")
@@ -148,7 +154,8 @@ export function createRedmine(options: RedmineOptions): Provider {
     },
 
     async savedViews(): Promise<SavedView[]> {
-      const got = await transport.get("queries.json", { limit: MAX_PAGE_SIZE }, {
+      const params: Params = { limit: MAX_PAGE_SIZE }
+      const got = await transport.get("queries.json", params, {
         fresh: fresh.catalog,
         parse: (body) =>
           list(record(body, "reply").queries, "queries").map((value) => {

@@ -172,7 +172,7 @@ export interface MatchContext {
 }
 
 function same(a: string, b: string): boolean {
-  return a.localeCompare(b, undefined, { sensitivity: "accent" }) === 0
+  return a.toLowerCase() === b.toLowerCase()
 }
 
 function compare(actual: string | null, filter: Filter): boolean {

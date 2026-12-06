@@ -93,8 +93,8 @@ export function cacheKey(path: string, params: Params): string {
     .flatMap((name) => {
       const value = params[name]
       if (value === undefined) return []
-      const values = Array.isArray(value) ? value : [value]
-      return values.map((one) => `${encodeURIComponent(name)}=${encodeURIComponent(String(one))}`)
+      const values: string[] = typeof value === "string" || typeof value === "number" ? [String(value)] : [...value]
+      return values.map((one) => `${encodeURIComponent(name)}=${encodeURIComponent(one)}`)
     })
     .join("&")
   return query ? `${path}?${query}` : path
@@ -118,7 +118,8 @@ export function createTransport(options: TransportOptions) {
     const target = new URL(path.replace(/^\//, ""), base)
     for (const [name, value] of Object.entries(params)) {
       if (value === undefined) continue
-      for (const one of Array.isArray(value) ? value : [value]) target.searchParams.append(name, String(one))
+      if (typeof value === "string" || typeof value === "number") target.searchParams.append(name, String(value))
+      else for (const one of value) target.searchParams.append(name, one)
     }
     return target
   }

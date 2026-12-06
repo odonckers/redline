@@ -76,10 +76,8 @@ export function createWorkspace(config: Config, options: WorkspaceOptions) {
   async function matchContext(target: Provider, residual: readonly Filter[]): Promise<MatchContext> {
     const needsMe = residual.some((filter) => filter.value === "me")
     const needsProjects = residual.some((filter) => filter.field === "project")
-    const [me, projects] = await Promise.all([
-      needsMe ? target.me().then((person) => person.id) : null,
-      needsProjects ? target.projects() : [],
-    ])
+    const me = needsMe ? (await target.me()).id : null
+    const projects: Project[] = needsProjects ? await target.projects() : []
     return contextOf(me, projects)
   }
 

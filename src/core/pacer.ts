@@ -3,7 +3,9 @@
  * its pacer:
  *
  * - At most `atOnce` requests are in flight.
- * - New requests start at most `perMinute` a minute, evenly spaced.
+ * - New requests start at most `perMinute` a minute on average. A short
+ *   burst (`BURST`) may go at once, so opening Redline isn't slow; past it,
+ *   requests are evenly spaced.
  * - When the tracker says slow down (429 or 503), every request waits: for
  *   `Retry-After` when the tracker gives one, else a growing, jittered
  *   backoff. The spacing doubles, then shrinks back as requests succeed.
@@ -37,6 +39,8 @@ export interface Clock {
 const MAX_BACKOFF_MS = 60_000
 const MAX_INTERVAL_MS = 10_000
 const BASE_BACKOFF_MS = 1_000
+/** Requests that may start back to back before spacing applies. */
+export const BURST = 8
 
 export function clampLimits(limits: Limits): Limits {
   return {
@@ -54,7 +58,8 @@ export function createPacer(
   const baseInterval = 60_000 / perMinute
   let interval = baseInterval
   let inFlight = 0
-  let nextStart = 0
+  let tokens = BURST
+  let refilledAt = clock.now()
   let pausedUntil = 0
   let slowDowns = 0
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -64,7 +69,9 @@ export function createPacer(
     timer = null
     while (queue.length > 0 && inFlight < atOnce) {
       const now = clock.now()
-      const ready = Math.max(nextStart, pausedUntil)
+      tokens = Math.min(BURST, tokens + (now - refilledAt) / interval)
+      refilledAt = now
+      const ready = Math.max(tokens >= 1 ? now : now + (1 - tokens) * interval, pausedUntil)
       if (now < ready) {
         timer = setTimeout(pump, ready - now)
         return
@@ -73,7 +80,7 @@ export function createPacer(
       const [waiter] = queue.splice(urgent >= 0 ? urgent : 0, 1)
       if (!waiter) return
       inFlight++
-      nextStart = now + interval
+      tokens -= 1
       waiter.start()
     }
     onChange()
@@ -98,6 +105,7 @@ export function createPacer(
         const backoff = Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** (slowDowns - 1))
         const wait = outcome.retryAfterMs ?? backoff * (0.7 + clock.random() * 0.6)
         pausedUntil = Math.max(pausedUntil, clock.now() + wait)
+        tokens = 0
         interval = Math.min(MAX_INTERVAL_MS, Math.max(interval * 2, baseInterval * 2))
       } else {
         slowDowns = 0

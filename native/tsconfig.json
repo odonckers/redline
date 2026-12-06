@@ -1,0 +1,9 @@
+{
+  "//": "scriptc type-checks the tui library's source with this project's options. tui isn't written for noUncheckedIndexedAccess or exactOptionalPropertyTypes, so the native build turns them off. tsc still checks src/ with them on.",
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": false,
+    "exactOptionalPropertyTypes": false
+  },
+  "include": ["main.ts"]
+}
