@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { join } from "node:path"
 import type { Config, ProviderConfig } from "../config/config.ts"
 import type { Provider } from "../providers/provider.ts"
-import { createRedmine } from "../providers/redmine/redmine.ts"
+import { createProvider } from "../providers/registry.ts"
 import { createCache } from "./cache.ts"
 import { projectTree } from "./projects.ts"
 import { type Filter, type MatchContext, matchItem, matchText, type Query } from "./query.ts"
@@ -45,7 +45,7 @@ export function createWorkspace(config: Config, options: WorkspaceOptions) {
       options.cacheDir === null ? null : join(options.cacheDir, `${providerConfig.name}-${account}`),
       options.onWarning ?? (() => {}),
     )
-    const provider = createRedmine({
+    const provider = createProvider({
       config: providerConfig,
       cache,
       ...(options.onChange ? { onChange: options.onChange } : {}),

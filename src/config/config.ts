@@ -166,7 +166,7 @@ function parseProvider(name: string, raw: unknown, env: Env, errors: string[]): 
   if (!url) return null
   return {
     name: name as ProviderName,
-    kind: "redmine",
+    kind: kind as ProviderKind,
     url,
     tokenEnv,
     token,
