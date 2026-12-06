@@ -5,18 +5,27 @@ A release is a `v*` tag on `main`. The release workflow does the rest:
 1. Checks that the tag matches the version in `package.json`.
 2. Builds native binaries for macOS (Apple silicon and Intel) and Linux (x64 and arm64).
 3. Creates the GitHub release, with notes from `git-cliff`.
-4. Publishes `redline-tui` to npm with provenance.
-5. Opens a pull request that updates `Formula/redline.rb` with the new checksums.
+4. Waits for Owen to approve the `release` environment.
+5. Publishes `redline-tui` to npm with trusted publishing and provenance.
+6. Pushes `Formula/redline.rb`, with the new checksums, to the [`odonckers/homebrew-tap`](https://github.com/odonckers/homebrew-tap) tap.
+
+The `release` environment, its approval rule and the `TAP_DEPLOY_KEY` secret in it come from `odonckers/infra` (`services/github/releases/releases.tf`). Don't change them in repository settings.
 
 ## One-time setup
 
 Do these once, in the repository settings on GitHub:
 
-- **npm token.** Create a granular access token on npmjs.com that can publish `redline-tui`. Save it as the `NPM_TOKEN` repository secret. Without it, the release still happens but npm is skipped, with a warning.
-- **Pages.** Under Settings > Pages, set the source to "GitHub Actions". The site workflow deploys `site/` on every push to `main`.
-- **Formula pull requests.** Under Settings > Actions > General, turn on "Allow GitHub Actions to create and approve pull requests".
+- **First npm publish.** npm can only trust a package that already exists. Until it does, the `npm` job skips with a warning. After the first release, publish that version by hand from its tag:
 
-A pull request opened with the workflow's own token doesn't start CI. Close and reopen it, or push to its branch, to run the checks before you merge it.
+  ```sh
+  git checkout v<version>
+  npm ci
+  npm login
+  npm publish --access public
+  ```
+
+- **npm trusted publishing.** On npmjs.com, open `redline-tui` > Settings > Trusted publishing and add GitHub Actions: owner `odonckers`, repository `redline`, workflow `release.yml`, environment `release`. Then, under Publishing access, choose to require two-factor authentication and disallow tokens. No npm token is stored anywhere.
+- **Pages.** Under Settings > Pages, set the source to "GitHub Actions". The site workflow deploys `site/` on every push to `main`.
 
 ## Cut a release
 
@@ -29,11 +38,11 @@ git push --follow-tags
 
 `npm version` bumps `package.json`, writes `src/version.ts`, regenerates `CHANGELOG.md`, commits, and tags. Pushing the tag starts the release workflow.
 
-When it finishes:
+Approve the `release` deployment when the workflow asks (one review covers both the npm and Homebrew jobs). When it finishes:
 
 1. Check the release page has four `.tar.gz` files and their `.sha256` files.
 2. Check `npm view redline-tui version` shows the new version.
-3. Merge the formula pull request, then run `brew upgrade redline` to try it.
+3. Run `brew update && brew upgrade redline` (or `brew install odonckers/tap/redline`) to try it.
 
 ## If something fails
 

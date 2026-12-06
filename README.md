@@ -75,8 +75,7 @@ keys to change before 1.0; the changelog will say when they do.
 With Homebrew, on macOS or Linux:
 
 ```sh
-brew tap odonckers/redline https://github.com/odonckers/redline
-brew install redline
+brew install odonckers/tap/redline
 ```
 
 With npm (needs Node.js 24 or later):
