@@ -4,6 +4,7 @@ import type { Config, ProviderConfig } from "../config/config.ts"
 import type { Provider } from "../providers/provider.ts"
 import { createRedmine } from "../providers/redmine/redmine.ts"
 import { createCache } from "./cache.ts"
+import { projectTree } from "./projects.ts"
 import { type Filter, type MatchContext, matchItem, matchText, type Query } from "./query.ts"
 import type { Item, Project, ProviderName } from "./types.ts"
 
@@ -29,25 +30,7 @@ export interface WorkspaceOptions {
 }
 
 function contextOf(me: string | null, projects: readonly Project[]): MatchContext {
-  return {
-    me,
-    projectTree(value) {
-      const lower = value.toLowerCase()
-      const root = projects.find((project) => project.key.toLowerCase() === lower || project.id === value || project.name.toLowerCase() === lower)
-      if (!root) return null
-      const ids = new Set([root.id])
-      for (let grew = true; grew; ) {
-        grew = false
-        for (const project of projects) {
-          if (project.parentId !== null && ids.has(project.parentId) && !ids.has(project.id)) {
-            ids.add(project.id)
-            grew = true
-          }
-        }
-      }
-      return ids
-    },
-  }
+  return { me, projectTree: (value) => projectTree(projects, value) }
 }
 
 /** Every configured provider, and running a query on one of them. */

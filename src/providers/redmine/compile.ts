@@ -1,4 +1,5 @@
 import type { Filter, Op, Query } from "../../core/query.ts"
+import { findProject } from "../../core/projects.ts"
 import type { Params } from "../../core/transport.ts"
 import { isClosed, type Project } from "../../core/types.ts"
 import { type Catalog, categoryOf, kindOf, type Naming } from "./map.ts"
@@ -45,15 +46,6 @@ function dateTerm(op: Op, day: string): [string, string] {
     case "<":
       return ["<=", shiftDay(day, -1)]
   }
-}
-
-export function findProject(projects: readonly Project[], value: string): Project | null {
-  const lower = value.toLowerCase()
-  return (
-    projects.find((project) => project.key.toLowerCase() === lower || project.id === value) ??
-    projects.find((project) => project.name.toLowerCase() === lower) ??
-    null
-  )
 }
 
 const numeric = (value: string): boolean => /^\d+$/.test(value)
