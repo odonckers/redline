@@ -1,0 +1,104 @@
+# Keeps a release PR open, and releases when it merges.
+#
+# On every push to main:
+# - If package.json names a version with no tag yet (a release PR just
+#   merged), tag it and run release.yml.
+# - Otherwise, if commits since the last tag would change the version, open
+#   or update the "chore: version X" PR. git-cliff picks the version from the
+#   Conventional Commits (cliff.toml, [bump]); `npm version` writes it,
+#   src/version.ts and CHANGELOG.md.
+#
+# Merging the release PR is the go-ahead to release. The npm and Homebrew
+# jobs still wait for approval of the `release` environment.
+#
+# A PR opened with the workflow's token doesn't start CI. main's CI already
+# covers the code; the release PR only changes version files.
+
+name: Release PR
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Tag or update the release PR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Tag a merged release PR
+        id: tag
+        run: |
+          tag="v$(node -p 'require("./package.json").version')"
+          if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+            echo "$tag is already tagged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "${tag#v}"
+          git push origin "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the release PR
+        if: steps.tag.outputs.tag == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current="v$(node -p 'require("./package.json").version')"
+          next="$(npx git-cliff --bumped-version 2> /dev/null)"
+          if [ "$next" = "$current" ]; then
+            echo "Nothing to release since $current."
+            exit 0
+          fi
+          version="${next#v}"
+          branch="release-pr"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          npm version "$version" --no-git-tag-version
+          git add package.json package-lock.json
+          git commit -m "chore: version $version"
+          git push --force origin "$branch"
+
+          title="chore: version $version"
+          body="$(printf 'Merging this releases **%s**.\n\nIt bumps package.json, src/version.ts and CHANGELOG.md. This PR updates itself on every push to main.\n\n%s' \
+            "$next" "$(npx git-cliff --unreleased --tag "$next" --strip header 2> /dev/null)")"
+          pr="$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')"
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body "$body"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body "$body"
+          fi
+
+  release:
+    name: Release
+    needs: plan
+    if: needs.plan.outputs.tag != ''
+    permissions:
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.plan.outputs.tag }}
+    secrets: inherit
