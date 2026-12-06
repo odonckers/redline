@@ -1,7 +1,7 @@
 node_modules/
 dist/
-target/
+bin/
+site/out/
 *.tsbuildinfo
 .DS_Store
-.vite/
-src-tauri/gen/schemas/
+.audit/
