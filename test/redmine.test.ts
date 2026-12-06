@@ -1,10 +1,13 @@
 import assert from "node:assert/strict"
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { describe, test } from "node:test"
 import { parseConfig } from "../src/config/config.ts"
 import { parseQuery } from "../src/core/query.ts"
 import type { ProviderName } from "../src/core/types.ts"
 import { createWorkspace } from "../src/core/workspace.ts"
-import { fakeRedmine } from "./support/fake-redmine.ts"
+import { fakeRedmine, issues } from "./support/fake-redmine.ts"
 
 function setup(source = "") {
   const fake = fakeRedmine()
@@ -28,7 +31,8 @@ describe("redmine provider", () => {
     assert.ok(issues)
     const params = issues.url.searchParams
     assert.deepEqual(params.getAll("f[]"), ["assigned_to_id", "status_id", "tracker_id", "any_searchable"])
-    assert.equal(params.get("op[status_id]"), "o")
+    assert.equal(params.get("op[status_id]"), "=")
+    assert.deepEqual(params.getAll("v[status_id][]"), ["1", "2"])
     assert.deepEqual(params.getAll("v[tracker_id][]"), ["1"])
     assert.equal(params.get("v[any_searchable][]"), "login")
     assert.equal(params.get("sort"), "priority:desc")
@@ -90,6 +94,56 @@ describe("redmine provider", () => {
     assert.deepEqual(reloaded.comments.map((comment) => comment.body), ["On it."])
     const put = fake.requests.find((request) => request.method === "PUT")
     assert.deepEqual(put?.body, { issue: { notes: "On it." } })
+  })
+
+  test("counts a status as open or closed by the statuses table", async () => {
+    const { fake, workspace, name } = setup(`[providers.work.statuses]\n"In Progress" = "done"`)
+    await workspace.search(name, query("status:open"), null)
+    const issues = fake.requests.find((request) => request.url.pathname === "/issues.json")
+    assert.deepEqual(issues?.url.searchParams.getAll("v[status_id][]"), ["1"])
+  })
+
+  test("runs -parent on the page, since Redmine can't negate it", async () => {
+    const { fake, workspace, name } = setup()
+    const results = await workspace.search(name, query("-parent:3"), null)
+    const issues = fake.requests.find((request) => request.url.pathname === "/issues.json")
+    assert.equal(issues?.url.searchParams.getAll("f[]").includes("parent_id"), false)
+    assert.equal(results.approximate, true)
+  })
+
+  test("never writes the API key to the cache", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "redline-"))
+    try {
+      const fake = fakeRedmine()
+      const loaded = parseConfig(`[providers.work]\nurl = "https://redmine.test"`, "c", { REDLINE_WORK_TOKEN: "secret" })
+      assert.ok(loaded.ok)
+      const workspace = createWorkspace(loaded.config, { cacheDir: dir, fetch: fake.fetch })
+      await workspace.search("work" as ProviderName, query("assignee:me"), null)
+      const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+      assert.ok(files.length > 0)
+      for (const file of files) {
+        assert.equal(readFileSync(join(file.parentPath, file.name), "utf8").includes("api_key"), false)
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test("keeps a separate cache for each account on a server", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "redline-"))
+    try {
+      const folders = []
+      for (const token of ["one", "two"]) {
+        const loaded = parseConfig(`[providers.work]\nurl = "https://redmine.test"`, "c", { REDLINE_WORK_TOKEN: token })
+        assert.ok(loaded.ok)
+        const workspace = createWorkspace(loaded.config, { cacheDir: dir, fetch: fakeRedmine(issues(5), token).fetch })
+        await workspace.search("work" as ProviderName, query("status:any"), null)
+        folders.push(...readdirSync(dir))
+      }
+      assert.equal(new Set(folders).size, 2)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   test("waits out a rate limit and carries on", async () => {

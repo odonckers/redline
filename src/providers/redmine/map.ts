@@ -1,3 +1,4 @@
+import { TrackerError } from "../../core/errors.ts"
 import { list, maybeNumber, maybeRecord, maybeText, record, text } from "../../core/read.ts"
 import type {
   Comment,
@@ -46,6 +47,13 @@ export function categoryOf(name: string, closed: boolean, naming: Naming): Statu
   return "active"
 }
 
+/** Issue ids go into URLs and commands, so only digits are accepted. */
+function issueId(value: unknown): string {
+  const id = text(value, "issue id")
+  if (!/^\d+$/.test(id)) throw new TrackerError("bad-reply", `The tracker sent an issue id that isn't a number: ${JSON.stringify(id).slice(0, 20)}`)
+  return id
+}
+
 function person(value: unknown): Person | null {
   const found = maybeRecord(value)
   if (!found) return null
@@ -69,7 +77,7 @@ export function itemOf(
   naming: Naming,
 ): Item {
   const raw = record(value, "issue")
-  const id = text(raw.id, "issue id")
+  const id = issueId(raw.id)
   const tracker = record(raw.tracker, "tracker")
   const project = record(raw.project, "project")
   const priority = maybeRecord(raw.priority)
@@ -161,7 +169,7 @@ export function detailOf(
   })
   const children = (Array.isArray(raw.children) ? raw.children : []).map((child: unknown) => {
     const entry = record(child, "child issue")
-    const id = text(entry.id, "child id")
+    const id = issueId(entry.id)
     return { id, ref: `#${id}`, title: maybeText(entry.subject) ?? "" }
   })
   return {

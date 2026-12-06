@@ -114,6 +114,11 @@ export function createRedmine(options: RedmineOptions): Provider {
     async me(): Promise<Person> {
       const got = await transport.get("users/current.json", none, {
         fresh: fresh.catalog,
+        // The reply holds the user's API key: cache only who they are.
+        keep: (body) => {
+          const user = record(record(body, "reply").user, "user")
+          return { user: { id: user.id, login: user.login, firstname: user.firstname, lastname: user.lastname } }
+        },
         parse: (body) => {
           const user = record(record(body, "reply").user, "user")
           const name = [maybeText(user.firstname), maybeText(user.lastname)].filter(Boolean).join(" ")

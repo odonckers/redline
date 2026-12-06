@@ -1,6 +1,6 @@
 import type { Filter, Op, Query } from "../../core/query.ts"
 import type { Params } from "../../core/transport.ts"
-import type { Project } from "../../core/types.ts"
+import { isClosed, type Project } from "../../core/types.ts"
 import { type Catalog, categoryOf, kindOf, type Naming } from "./map.ts"
 
 export interface Compiled {
@@ -91,7 +91,13 @@ export function compile(query: Query, context: CompileContext): Compiled {
     switch (filter.field) {
       case "status": {
         if (lower === "open" || lower === "closed") {
-          place(filter, "status_id", (lower === "open") !== negate ? "o" : "c")
+          // By category, not Redmine's is_closed, so the config's statuses table counts.
+          const wantOpen = (lower === "open") !== negate
+          const ids = catalog.statuses
+            .filter((status) => isClosed(categoryOf(status.name, status.closed, naming)) !== wantOpen)
+            .map((status) => status.id)
+          if (ids.length > 0) place(filter, "status_id", "=", ids)
+          else residual.push(filter)
         } else if (lower === "any") {
           if (negate) residual.push(filter)
           else place(filter, "status_id", "*")
@@ -140,7 +146,8 @@ export function compile(query: Query, context: CompileContext): Compiled {
       case "parent":
       case "id": {
         const field = filter.field === "parent" ? "parent_id" : "issue_id"
-        if (numeric(value)) place(filter, field, is, [bare(value)])
+        // Redmine's parent filter has no "is not", and ignores one it's sent.
+        if (numeric(value) && !(negate && field === "parent_id")) place(filter, field, is, [bare(value)])
         else residual.push(filter)
         break
       }

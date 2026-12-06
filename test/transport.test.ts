@@ -110,6 +110,53 @@ describe("transport", () => {
     assert.equal(urls.length, 2)
   })
 
+  test("keeps the stale answer when the background refresh fails", async () => {
+    const { fetch, urls } = respond(ok({ n: 1 }), () => {
+      throw new TypeError("offline")
+    })
+    const transport = transportWith(fetch)
+    const parse = (body: unknown) => (body as { n: number }).n
+    await transport.get("a.json", {}, { fresh: 60_000, parse })
+    let updates = 0
+    const got = await transport.get("a.json", {}, { fresh: 0, parse, onUpdate: () => updates++ })
+    assert.equal(got.value, 1)
+    await wait(50)
+    assert.equal(urls.length, 2)
+    assert.equal(updates, 0)
+  })
+
+  test("caches only what keep returns", async () => {
+    const { fetch, urls } = respond(ok({ user: { id: 1, api_key: "k" } }))
+    const transport = transportWith(fetch)
+    const keep = (body: unknown) => ({ id: (body as { user: { id: number } }).user.id })
+    const first = await transport.get("me.json", {}, { fresh: 60_000, parse: (x) => x, keep })
+    const again = await transport.get("me.json", {}, { fresh: 60_000, parse: (x) => x, keep })
+    assert.deepEqual(first.value, { id: 1 })
+    assert.deepEqual(again.value, { id: 1 })
+    assert.equal(urls.length, 1)
+  })
+
+  test("asks again after a drop, even while the old request is in flight", async () => {
+    let release = () => {}
+    const urls: string[] = []
+    const fetch = (async (input: string | URL | Request) => {
+      const n = urls.push(String(input))
+      if (n === 1) await new Promise<void>((resolve) => (release = resolve))
+      return Response.json({ n })
+    }) as typeof globalThis.fetch
+    const transport = transportWith(fetch)
+    const parse = (body: unknown) => (body as { n: number }).n
+    const old = transport.get("a.json", {}, { fresh: 60_000, parse })
+    await wait(10)
+    transport.drop([cacheKey("a.json", {})])
+    const fresh = transport.get("a.json", {}, { fresh: 60_000, parse })
+    await wait(10)
+    release()
+    assert.equal((await old).value, 1)
+    assert.equal((await fresh).value, 2)
+    assert.equal((await transport.get("a.json", {}, { fresh: 60_000, parse })).value, 2)
+  })
+
   test("asks once for the same request made twice at the same time", async () => {
     const { fetch, urls } = respond(ok({ n: 1 }))
     const transport = transportWith(fetch)

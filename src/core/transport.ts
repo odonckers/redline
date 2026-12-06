@@ -1,6 +1,6 @@
 import type { Cache } from "./cache.ts"
 import { errorText, TrackerError } from "./errors.ts"
-import { createPacer, type Limits, type PacerState, type Priority } from "./pacer.ts"
+import { createPacer, type Limits, MAX_PAUSE_MS, type PacerState, type Priority } from "./pacer.ts"
 
 /** What a tracker says is left of its rate limit, when it says. */
 export interface Budget {
@@ -38,6 +38,8 @@ export interface GetOptions<T> {
    * refresh behind it came back. Without it, a stale answer is not used.
    */
   onUpdate?: (value: T) => void
+  /** What of the reply to cache, and to parse. The rest is never written to disk. */
+  keep?: (body: unknown) => unknown
 }
 
 export interface Got<T> {
@@ -49,7 +51,6 @@ export interface Got<T> {
 export type Params = Record<string, string | number | readonly string[] | undefined>
 
 const MAX_ATTEMPTS = 4
-const MAX_RETRY_AFTER_MS = 120_000
 const MAX_REDIRECTS = 3
 
 function retryAfterMs(header: string | null, now: number): number | null {
@@ -109,7 +110,8 @@ export function createTransport(options: TransportOptions) {
   const onChange = options.onChange ?? (() => {})
   const doFetch = options.fetch ?? fetch
   const pacer = createPacer(options.limits, onChange)
-  const inFlight = new Map<string, Promise<unknown>>()
+  const inFlight = new Map<string, { ticket: number; promise: Promise<unknown> }>()
+  let tickets = 0
   let budget: Budget | null = null
   let lastError: string | null = null
 
@@ -165,7 +167,12 @@ export function createTransport(options: TransportOptions) {
         const next = location ? new URL(location, target) : null
         // Only within the same server, so the token never goes anywhere else.
         if (!next || next.origin !== options.baseUrl.origin || ++redirects > MAX_REDIRECTS) {
-          throw new TrackerError("bad-reply", `${target.host} sent Redline to ${next?.host ?? "nowhere"}.`, status)
+          const where = next ? next.origin : "nowhere"
+          throw new TrackerError(
+            "bad-reply",
+            `${target.origin} redirected to ${where}. Redline only follows redirects on the same server; set the provider's url to where the server lives.`,
+            status,
+          )
         }
         target = next
         tries--
@@ -175,7 +182,7 @@ export function createTransport(options: TransportOptions) {
         const wait = retryAfterMs(response.headers.get("retry-after"), Date.now())
         // A 429 was refused before it was done, so even a write can go again.
         const retryable = method === "GET" || status === 429
-        if (retryable && tries < MAX_ATTEMPTS && (wait === null || wait <= MAX_RETRY_AFTER_MS)) continue
+        if (retryable && tries < MAX_ATTEMPTS && (wait === null || wait <= MAX_PAUSE_MS)) continue
         throw new TrackerError("rate-limited", `${target.host} is busy and asked Redline to slow down. Try again soon.`, status)
       }
       const text = await response.text()
@@ -199,49 +206,55 @@ export function createTransport(options: TransportOptions) {
     }
   }
 
-  function fetchShared(key: string, path: string, params: Params, priority: Priority): Promise<unknown> {
+  function fetchShared(key: string, path: string, params: Params, priority: Priority, keep: (body: unknown) => unknown): Promise<unknown> {
     const running = inFlight.get(key)
-    if (running) return running
+    if (running) return running.promise
+    const ticket = ++tickets
+    // A write may drop this key while the request is out: then don't cache what it changed.
+    const mine = () => inFlight.get(key)?.ticket === ticket
     const promise = request("GET", path, params, undefined, priority).then(
-      (body) => {
-        inFlight.delete(key)
-        options.cache.set(key, body)
+      (reply) => {
+        const body = keep(reply)
+        if (mine()) {
+          options.cache.set(key, body)
+          inFlight.delete(key)
+        }
         return body
       },
       (error: unknown) => {
-        inFlight.delete(key)
+        if (mine()) inFlight.delete(key)
         throw error
       },
     )
-    inFlight.set(key, promise)
+    inFlight.set(key, { ticket, promise })
     return promise
   }
 
   return {
     async get<T>(path: string, params: Params, get: GetOptions<T>): Promise<Got<T>> {
       const key = cacheKey(path, params)
+      const keep = get.keep ?? ((body: unknown) => body)
       const cached = options.cache.get(key)
-      if (cached) {
-        const age = Date.now() - cached.at
-        const value = parseSafely(get.parse, cached.body)
-        if (value !== undefined && (age < get.fresh || get.onUpdate)) {
-          if (age >= get.fresh && get.onUpdate) {
-            const notify = get.onUpdate
-            fetchShared(key, path, params, "background").then(
-              (body) => {
-                lastError = null
-                notify(get.parse(body))
-              },
-              (error: unknown) => {
-                lastError = errorText(error)
-                onChange()
-              },
-            )
-          }
+      const value = cached ? parseSafely(get.parse, cached.body) : undefined
+      if (cached && value !== undefined) {
+        const fresh = Date.now() - cached.at < get.fresh
+        if (fresh) return { value, at: cached.at }
+        const notify = get.onUpdate
+        if (notify) {
+          // Show the stale answer now; the newer one arrives through onUpdate.
+          fetchShared(key, path, params, "background", keep)
+            .then((body) => {
+              lastError = null
+              notify(get.parse(body))
+            })
+            .catch((error: unknown) => {
+              lastError = errorText(error)
+              onChange()
+            })
           return { value, at: cached.at }
         }
       }
-      const body = await fetchShared(key, path, params, get.priority ?? "foreground")
+      const body = await fetchShared(key, path, params, get.priority ?? "foreground", keep)
       lastError = null
       return { value: get.parse(body), at: Date.now() }
     },
@@ -253,7 +266,9 @@ export function createTransport(options: TransportOptions) {
 
     /** Forgets cached answers whose path starts with one of `prefixes`. */
     drop(prefixes: readonly string[]): void {
-      options.cache.drop((key) => prefixes.some((prefix) => key.startsWith(prefix)))
+      const dropped = (key: string) => prefixes.some((prefix) => key.startsWith(prefix))
+      options.cache.drop(dropped)
+      for (const key of [...inFlight.keys()]) if (dropped(key)) inFlight.delete(key)
     },
 
     url,

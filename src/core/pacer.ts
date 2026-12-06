@@ -37,6 +37,8 @@ export interface Clock {
 }
 
 const MAX_BACKOFF_MS = 60_000
+/** The longest every request waits after a slow-down; transport gives up on longer Retry-Afters. */
+export const MAX_PAUSE_MS = 120_000
 const MAX_INTERVAL_MS = 10_000
 const BASE_BACKOFF_MS = 1_000
 /** Requests that may start back to back before spacing applies. */
@@ -103,7 +105,8 @@ export function createPacer(
       if (outcome.slowDown) {
         slowDowns++
         const backoff = Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** (slowDowns - 1))
-        const wait = outcome.retryAfterMs ?? backoff * (0.7 + clock.random() * 0.6)
+        // Past MAX_PAUSE_MS the request gives up anyway, so later ones shouldn't wait longer than that.
+        const wait = Math.min(MAX_PAUSE_MS, outcome.retryAfterMs ?? backoff * (0.7 + clock.random() * 0.6))
         pausedUntil = Math.max(pausedUntil, clock.now() + wait)
         tokens = 0
         interval = Math.min(MAX_INTERVAL_MS, Math.max(interval * 2, baseInterval * 2))

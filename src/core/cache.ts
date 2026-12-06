@@ -60,8 +60,9 @@ export function createCache(directory: string | null, onWarning: (message: strin
       const file = fileOf(key)
       if (!file || disk === null) return
       try {
-        mkdirSync(disk, { recursive: true })
-        writeFileSync(file, JSON.stringify(entry))
+        // Replies hold private tracker data: only this user may read them.
+        mkdirSync(disk, { recursive: true, mode: 0o700 })
+        writeFileSync(file, JSON.stringify(entry), { mode: 0o600 })
       } catch (error) {
         onWarning(`Can't write the cache in ${disk}, so it lasts until you quit. (${String(error)})`)
         disk = null

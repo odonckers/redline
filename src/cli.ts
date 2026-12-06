@@ -58,6 +58,9 @@ function flag(args: string[], name: string): boolean {
   return index >= 0
 }
 
+// Local filters can skip most of a page, so a query could walk the whole tracker.
+const MAX_PAGES = 20
+
 async function query(args: string[]): Promise<void> {
   const providerName = option(args, "--provider")
   const limitText = option(args, "--limit")
@@ -75,12 +78,17 @@ async function query(args: string[]): Promise<void> {
   const items = []
   let approximate = false
   let cursor: string | null = null
+  let pages = 0
   do {
     const results = await workspace.search(name, parsed.query, cursor)
     items.push(...results.items)
     approximate ||= results.approximate
     cursor = results.next
-  } while (cursor !== null && items.length < limit)
+    pages += 1
+  } while (cursor !== null && items.length < limit && pages < MAX_PAGES)
+  if (cursor !== null && items.length < limit) {
+    process.stderr.write(`Stopped after ${MAX_PAGES} pages to spare the tracker. Narrow the query to see more.\n`)
+  }
   const shown = items.slice(0, limit)
   if (json) {
     process.stdout.write(`${JSON.stringify(shown, null, 2)}\n`)

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { join } from "node:path"
 import type { Config, ProviderConfig } from "../config/config.ts"
 import type { Provider } from "../providers/provider.ts"
@@ -55,8 +56,10 @@ export function createWorkspace(config: Config, options: WorkspaceOptions) {
     if (providerConfig.problem) {
       return { name: providerConfig.name, ready: false, problem: providerConfig.problem, config: providerConfig }
     }
+    // One folder per server and account, so a changed url or token never reads another's answers.
+    const account = createHash("sha256").update(`${providerConfig.url.origin}\n${providerConfig.token}`).digest("hex").slice(0, 12)
     const cache = createCache(
-      options.cacheDir === null ? null : join(options.cacheDir, providerConfig.name),
+      options.cacheDir === null ? null : join(options.cacheDir, `${providerConfig.name}-${account}`),
       options.onWarning ?? (() => {}),
     )
     const provider = createRedmine({
@@ -116,7 +119,7 @@ export function createWorkspace(config: Config, options: WorkspaceOptions) {
         query,
         cursor,
         ...(more.reload ? { reload: true } : {}),
-        ...(onUpdate ? { onUpdate: (fresh) => void finish(fresh).then(onUpdate) } : {}),
+        ...(onUpdate ? { onUpdate: (fresh) => void finish(fresh).then(onUpdate, () => {}) } : {}),
       })
       return finish(result)
     },
