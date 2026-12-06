@@ -1,0 +1,32 @@
+:root {
+  color-scheme: dark light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(72% 0.15 27); --color-success: oklch(76% 0.13 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(14.5% 0.008 30); --color-paper-2: oklch(18% 0.01 30); --color-paper-3: oklch(22.5% 0.014 30);
+  --color-ink: oklch(94% 0.012 60); --color-ink-2: oklch(84% 0.014 50); --color-muted: oklch(70% 0.016 40);
+  --color-rule: oklch(29% 0.014 30); --color-rule-2: oklch(40% 0.02 30);
+  --color-accent: oklch(68% 0.2 27); --color-accent-ink: oklch(15% 0.02 27); --color-focus: oklch(70% 0.2 27);
+  --color-accent-text: oklch(74% 0.17 27); --color-accent-wash: oklch(26% 0.07 27);
+  --tui-bg: oklch(15.5% 0.008 30); --tui-bg-2: oklch(19.5% 0.01 30); --tui-line: oklch(31% 0.014 30);
+  --tui-fg: oklch(92% 0.012 60); --tui-fg-2: oklch(80% 0.014 50); --tui-dim: oklch(66% 0.016 40);
+  --tui-accent: oklch(68% 0.2 27); --tui-accent-ink: oklch(15% 0.02 27); --tui-select: oklch(30% 0.085 27);
+  --font-display: "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; --font-body: var(--font-display); --font-outlier: var(--font-display);
+  --radius-card: 0; --radius-pill: 0; --rule-hair: 1px; --shadow-card: none;
+  --tracking-display: -0.02em; --display-weight: 500; --stretch-display: 112.5%; --stretch-body: 87.5%;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-paper: oklch(97.5% 0.006 60); --color-paper-2: oklch(94.5% 0.008 50); --color-paper-3: oklch(91% 0.01 45);
+    --color-ink: oklch(20% 0.012 30); --color-ink-2: oklch(33% 0.014 30); --color-muted: oklch(47% 0.016 30);
+    --color-rule: oklch(87% 0.01 40); --color-rule-2: oklch(74% 0.014 35);
+    --color-accent: oklch(53% 0.2 27); --color-accent-ink: oklch(98.5% 0.005 60); --color-focus: oklch(53% 0.2 27);
+    --color-accent-text: oklch(50% 0.19 27); --color-accent-wash: oklch(93% 0.035 27);
+  }
+}

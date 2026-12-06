@@ -1,0 +1,208 @@
+---
+title: Your Redmine issues, in a terminal
+description: Redline is a keyboard-first terminal client for issue trackers. It asks the tracker only for what is on screen. Redmine first.
+---
+<section class="hero" aria-labelledby="hero-title">
+	<div class="container hero-grid">
+		<h1 id="hero-title">Your Redmine issues, in a terminal.</h1>
+		<div class="hero-side">
+			<p class="lead">A keyboard-first client that asks the tracker only for what&rsquo;s on screen.</p>
+			<div class="install" data-install>
+				<div class="install-tabs" role="radiogroup" aria-label="Install with">
+					<input type="radio" name="install-hero" id="install-hero-npm" value="npm" checked>
+					<label for="install-hero-npm">npm</label>
+					<input type="radio" name="install-hero" id="install-hero-brew" value="brew">
+					<label for="install-hero-brew">Homebrew</label>
+				</div>
+				<div class="install-panel" data-for="npm">
+<pre><code class="language-sh">$ npm install -g redline-tui</code></pre>
+					<p>Needs Node 24 or later.</p>
+				</div>
+				<div class="install-panel" data-for="brew">
+<pre><code class="language-sh">$ brew tap odonckers/redline \
+    https://github.com/odonckers/redline
+$ brew install redline</code></pre>
+				</div>
+			</div>
+			<p class="actions">
+				<a class="btn btn--primary" href="{{root}}getting-started/">Get started</a>
+				<a class="btn btn--quiet" href="https://github.com/odonckers/redline" rel="noopener">Source on GitHub</a>
+			</p>
+		</div>
+	</div>
+
+	<div class="container">
+		<figure class="tui-figure" data-slot="tui-main" data-kind="product">
+			<div class="tui" tabindex="0" role="region" data-tui aria-label="Redline running in a terminal: a sidebar of providers, views and projects, a list of issues, an open item and a status line. Focus it and press j and k to move." aria-describedby="tui-caption">
+				<div class="tui-top" aria-hidden="true">
+					<span class="tui-crumb"><b>work</b> / Assigned to me</span>
+					<span class="tui-query"><span class="tui-dim">s</span> assignee:me status:open sort:-updated</span>
+					<span class="tui-count">9 items</span>
+				</div>
+				<div class="tui-body">
+					<div class="tui-pane tui-side" data-pane="side">
+						<p class="tui-group">Providers</p>
+						<ul>
+							<li class="is-current">work</li>
+							<li>home</li>
+						</ul>
+						<p class="tui-group">Views</p>
+						<ul>
+							<li class="is-current">Assigned to me</li>
+							<li>Bugs this week</li>
+							<li>Release 2.0</li>
+						</ul>
+						<p class="tui-group">Projects</p>
+						<ul>
+							<li>web</li>
+							<li class="tui-nest">web/checkout</li>
+							<li>api</li>
+							<li>mobile</li>
+						</ul>
+					</div>
+					<div class="tui-pane tui-list is-focus" data-pane="list">
+						<table>
+							<thead>
+								<tr><th scope="col">id</th><th scope="col" class="c-kind">kind</th><th scope="col" class="c-status">status</th><th scope="col">title</th><th scope="col" class="c-upd">updated</th></tr>
+							</thead>
+							<tbody>
+								<tr class="is-selected" data-status="In progress" data-milestone="2.0"><td>4821</td><td class="c-kind">bug</td><td class="c-status s-active">active</td><td>Login page rejects valid SSO tokens</td><td class="c-upd">2h</td></tr>
+								<tr data-status="New" data-milestone="2.0"><td>4817</td><td class="c-kind">story</td><td class="c-status s-todo">todo</td><td>Export the filtered list as CSV</td><td class="c-upd">5h</td></tr>
+								<tr data-status="In progress" data-milestone="2.0"><td>4809</td><td class="c-kind">task</td><td class="c-status s-active">active</td><td>Move the session store to Redis</td><td class="c-upd">1d</td></tr>
+								<tr data-status="New" data-milestone="none"><td>4790</td><td class="c-kind">bug</td><td class="c-status s-todo">todo</td><td>Date picker ignores the week start</td><td class="c-upd">1d</td></tr>
+								<tr data-status="In progress" data-milestone="2.0"><td>4751</td><td class="c-kind">epic</td><td class="c-status s-active">active</td><td>New checkout flow</td><td class="c-upd">2d</td></tr>
+								<tr data-status="Feedback" data-milestone="2.0"><td>4744</td><td class="c-kind">bug</td><td class="c-status s-active">active</td><td>Attachments over 20 MB time out</td><td class="c-upd">3d</td></tr>
+								<tr data-status="Backlog" data-milestone="none"><td>4738</td><td class="c-kind">story</td><td class="c-status s-backlog">backlog</td><td>Show due dates in the overview</td><td class="c-upd">4d</td></tr>
+								<tr data-status="New" data-milestone="2.1"><td>4730</td><td class="c-kind">task</td><td class="c-status s-todo">todo</td><td>Write upgrade notes for 2.0</td><td class="c-upd">6d</td></tr>
+								<tr data-status="Backlog" data-milestone="none"><td>4702</td><td class="c-kind">theme</td><td class="c-status s-backlog">backlog</td><td>Accessibility pass</td><td class="c-upd">2w</td></tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="tui-pane tui-item" data-pane="item">
+						<p class="tui-item-id">#<span data-field="id">4821</span> <span data-field="kind">bug</span></p>
+						<p class="tui-item-title" data-field="title">Login page rejects valid SSO tokens</p>
+						<dl>
+							<dt>status</dt><dd data-field="status">In progress</dd>
+							<dt>assignee</dt><dd>you</dd>
+							<dt>milestone</dt><dd data-field="milestone">2.0</dd>
+							<dt>project</dt><dd>web</dd>
+						</dl>
+						<p class="tui-hint"><span class="tui-key">c</span><span>comment</span><span class="tui-key">t</span><span>change status</span><span class="tui-key">a</span><span>assign to me</span><span class="tui-key">o</span><span>open in browser</span></p>
+					</div>
+				</div>
+				<div class="tui-status" aria-hidden="true">
+					<span class="tui-mode">NORMAL</span>
+					<span>work</span>
+					<span class="tui-dim">Assigned to me</span>
+					<span class="tui-pos"><span data-field="pos">1</span>/9</span>
+					<span class="tui-budget">412 requests left</span>
+					<span class="tui-dim">? help</span>
+				</div>
+			</div>
+			<figcaption id="tui-caption">Built in HTML from the design, with sample data. Click it and press <kbd>j</kbd> and <kbd>k</kbd>.</figcaption>
+		</figure>
+	</div>
+</section>
+
+<section class="quiet" aria-labelledby="quiet-title">
+	<div class="container">
+		<div class="section-head">
+			<h2 id="quiet-title">Quiet on the network.</h2>
+			<p class="lead">Redline loads the page on screen and nothing else. Every request goes through four steps.</p>
+		</div>
+		<ol class="steps-rows">
+			<li><h3>Cache</h3><p>Answers stay on disk. A stale one shows at once and refreshes in the background.</p></li>
+			<li><h3>Pacer</h3><p><code>per_minute</code> and <code>at_once</code> per provider, evenly spaced. What you wait for goes first.</p></li>
+			<li><h3>Backoff</h3><p>A <code>429</code> or <code>503</code> pauses every request to that tracker for as long as <code>Retry-After</code> says.</p></li>
+			<li><h3>Budget</h3><p>When the tracker reports the requests you have left, the status line shows them.</p></li>
+		</ol>
+		<p class="more"><a href="{{root}}rate-limits/">How the pacer works</a></p>
+	</div>
+</section>
+
+<section class="query" aria-labelledby="query-title">
+	<div class="container">
+		<div class="section-head section-head--split">
+			<h2 id="query-title">One query language for every tracker.</h2>
+			<p class="lead">The provider runs what it can on the server. Redline filters the rest and marks the list with <span class="approx">&asymp;</span>.</p>
+		</div>
+		<div class="query-diagram" tabindex="0" role="region" aria-label="A query, term by term">
+<pre><span class="q-prompt">s</span> <span class="q-term">assignee:me</span> <span class="q-term">status:open</span> <span class="q-term">updated:&gt;-7d</span> <span class="q-term">login page</span>
+  <span class="q-caret">^^^^^^^^^^^</span> <span class="q-caret">^^^^^^^^^^^</span> <span class="q-caret">^^^^^^^^^^^^</span> <span class="q-caret">^^^^^^^^^^</span>
+  <span class="q-rule">|</span>           <span class="q-rule">|</span>           <span class="q-rule">|</span>            free text in titles and descriptions
+  <span class="q-rule">|</span>           <span class="q-rule">|</span>           changed in the last seven days
+  <span class="q-rule">|</span>           not done or canceled
+  assigned to you</pre>
+		</div>
+		<dl class="query-list">
+			<div><dt>assignee:me</dt><dd>assigned to you</dd></div>
+			<div><dt>status:open</dt><dd>not done or canceled</dd></div>
+			<div><dt>updated:&gt;-7d</dt><dd>changed in the last seven days</dd></div>
+			<div><dt>login page</dt><dd>free text in titles and descriptions</dd></div>
+		</dl>
+		<p class="more"><a href="{{root}}queries/">Every term in the query language</a></p>
+	</div>
+</section>
+
+<section class="trackers" aria-labelledby="trackers-title">
+	<div class="container split">
+		<div class="split-text">
+			<h2 id="trackers-title">Two Redmines, one list.</h2>
+			<p class="lead">Add a provider for each tracker. A view without a provider covers them all.</p>
+			<ul class="facts">
+				<li>Config lives in <code>~/.config/redline/config.toml</code>, following XDG.</li>
+				<li>Tokens come only from environment variables.</li>
+				<li>Any string can read <code>${VAR}</code> from the environment.</li>
+			</ul>
+			<p class="more"><a href="{{root}}configuration/">Every setting</a></p>
+		</div>
+<pre><code class="language-toml">default = "work"
+
+[providers.work]
+kind = "redmine"
+url = "https://redmine.example.com"
+token_env = "REDLINE_WORK_TOKEN"
+
+[providers.home]
+kind = "redmine"
+url = "${HOME_REDMINE_URL}"
+token_env = "HOME_REDMINE_KEY"
+
+[[views]]
+name = "Bugs this week"
+query = "kind:bug updated:>-7d status:open"</code></pre>
+	</div>
+</section>
+
+<section class="keys" aria-labelledby="keys-title">
+	<div class="container">
+		<div class="section-head">
+			<h2 id="keys-title">Vim keys. Arrows work too.</h2>
+			<p class="lead">You only type in text fields, and each one says <code>INSERT</code> while it has the keys.</p>
+		</div>
+		<dl class="keygrid">
+			<div><dt><kbd>j</kbd><kbd>k</kbd></dt><dd>Move down and up</dd></div>
+			<div><dt><kbd>h</kbd><kbd>l</kbd></dt><dd>Sidebar, list, item</dd></div>
+			<div><dt><kbd>/</kbd></dt><dd>Filter what&rsquo;s loaded, no requests</dd></div>
+			<div><dt><kbd>s</kbd></dt><dd>Query the tracker</dd></div>
+			<div><dt><kbd>c</kbd></dt><dd>Comment on the item</dd></div>
+			<div><dt><kbd>t</kbd></dt><dd>Change its status</dd></div>
+			<div><dt><kbd>a</kbd></dt><dd>Assign it to you</dd></div>
+			<div><dt><kbd>:</kbd></dt><dd>Command line</dd></div>
+		</dl>
+		<p class="more"><a href="{{root}}keys/">All keys and commands</a></p>
+	</div>
+</section>
+
+<section class="close" aria-labelledby="close-title">
+	<div class="container close-grid">
+		<h2 id="close-title">Install it, export a token, run <code>redline</code>.</h2>
+		<div>
+<pre><code class="language-sh">$ npm install -g redline-tui
+$ export REDLINE_URL="https://redmine.example.com"
+$ export REDLINE_TOKEN="your-api-key"
+$ redline</code></pre>
+			<p class="actions"><a class="btn btn--quiet" href="{{root}}getting-started/">Read the getting started guide</a></p>
+		</div>
+	</div>
+</section>

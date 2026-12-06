@@ -1,0 +1,13 @@
+{
+  "name": "redline-site",
+  "private": true,
+  "type": "module",
+  "description": "The Redline website: Markdown pages rendered into one template.",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "marked": "^18.4.0"
+  }
+}
