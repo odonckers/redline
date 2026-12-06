@@ -125,6 +125,7 @@ export function parseQuery(source: string, now = new Date()): Parsed {
     }
     if (!isField(name)) continue
     let op: Op = "="
+    value = value.replace(/^#(?=\d+$)/, "")
     if (DATE_FIELDS.has(name)) {
       const found = OPS.find((candidate) => value.startsWith(candidate))
       if (found) {
@@ -228,9 +229,9 @@ function matches(filter: Filter, item: Item, context: MatchContext): boolean {
     case "priority":
       return item.priority !== null && same(item.priority.name, value)
     case "parent":
-      return item.parentId === value.replace(/^#/, "")
+      return item.parentId === value
     case "id":
-      return item.id === value.replace(/^#/, "")
+      return item.id === value
     case "updated":
       return compare(item.updated, filter)
     case "created":

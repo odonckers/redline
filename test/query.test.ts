@@ -34,6 +34,10 @@ const item: Item = {
 const context = { me: "5", projectTree: () => null }
 
 describe("parseQuery", () => {
+  test("reads a leading # on a number as the number", () => {
+    assert.equal(printQuery(parse("parent:#4 id:#12 assignee:#5")), "parent:4 id:12 assignee:5")
+  })
+
   test("reads fields, negation, sort, raw terms and free text", () => {
     const query = parse('status:open -kind:bug milestone:"Release 2" sort:-updated raw:query_id=4 login page')
     assert.deepEqual(query.filters, [

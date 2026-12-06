@@ -56,8 +56,7 @@ export function findProject(projects: readonly Project[], value: string): Projec
   )
 }
 
-const numeric = (value: string): boolean => /^#?\d+$/.test(value)
-const bare = (value: string): string => value.replace(/^#/, "")
+const numeric = (value: string): boolean => /^\d+$/.test(value)
 
 /**
  * A query as Redmine's issue filter parameters (`f[]`, `op[...]`, `v[...][]`),
@@ -113,7 +112,7 @@ export function compile(query: Query, context: CompileContext): Compiled {
       case "assignee":
       case "author": {
         const field = filter.field === "assignee" ? "assigned_to_id" : "author_id"
-        if (lower === "me" || numeric(value)) place(filter, field, is, [bare(lower)])
+        if (lower === "me" || numeric(value)) place(filter, field, is, [lower])
         else if (lower === "none" && filter.field === "assignee") place(filter, field, negate ? "*" : "!*")
         else residual.push(filter)
         break
@@ -133,7 +132,7 @@ export function compile(query: Query, context: CompileContext): Compiled {
       }
       case "milestone": {
         if (lower === "none") place(filter, "fixed_version_id", negate ? "*" : "!*")
-        else if (numeric(value)) place(filter, "fixed_version_id", is, [bare(value)])
+        else if (numeric(value)) place(filter, "fixed_version_id", is, [value])
         else residual.push(filter)
         break
       }
@@ -147,7 +146,7 @@ export function compile(query: Query, context: CompileContext): Compiled {
       case "id": {
         const field = filter.field === "parent" ? "parent_id" : "issue_id"
         // Redmine's parent filter has no "is not", and ignores one it's sent.
-        if (numeric(value) && !(negate && field === "parent_id")) place(filter, field, is, [bare(value)])
+        if (numeric(value) && !(negate && field === "parent_id")) place(filter, field, is, [value])
         else residual.push(filter)
         break
       }
