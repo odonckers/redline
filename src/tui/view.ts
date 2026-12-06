@@ -18,6 +18,7 @@ import {
 } from "tui"
 import { isClosed, type Item, type ItemDetail, type StatusCategory } from "../core/types.ts"
 import type { Workspace } from "../core/workspace.ts"
+import { COMMANDS } from "./commands.ts"
 import { ago, secondsUntil, when } from "./format.ts"
 import { BINDINGS } from "./keymap.ts"
 import { itemKey, type Row, type Store } from "./state.ts"
@@ -39,16 +40,6 @@ const CATEGORY: Record<StatusCategory, StyleInput> = {
 }
 
 const KIND_MARK = { theme: "◆", epic: "◈", story: "▲", task: "●", bug: "✕" } as const
-
-export const COMMANDS: readonly [string, string][] = [
-  [":q", "Quit"],
-  [":view <name>", "Open a view or project by name"],
-  [":provider <name>", "Open a provider's items"],
-  [":open <id>", "Open an item by its number"],
-  [":reload", "Reload what's on screen"],
-  [":cache clear", "Forget everything cached"],
-  [":help", "Show the keys"],
-]
 
 /** At most this wide, one pane at a time. */
 const NARROW = 90
@@ -320,7 +311,7 @@ export function createView(store: Store, workspace: Workspace) {
         lines.push([{ text: keys.padEnd(26), style: s(ACCENT) }, { text: binding.help, style: s({}) }])
       }
       lines.push([], [{ text: "Commands", style: s(HEADING) }])
-      for (const [command, help] of COMMANDS) lines.push([{ text: command.padEnd(26), style: s(ACCENT) }, { text: help, style: s({}) }])
+      for (const command of COMMANDS) lines.push([{ text: command.usage.padEnd(26), style: s(ACCENT) }, { text: command.help, style: s({}) }])
       lines.push([], [{ text: "Counts repeat moves: 5j. Esc closes this.", style: s(MUTED) }])
       overlay.scroll = Math.max(0, Math.min(overlay.scroll, lines.length - inner.rows))
       drawLines(frame, inset1(inner), lines, overlay.scroll)

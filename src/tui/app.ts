@@ -3,6 +3,7 @@ import { type AppOptions, type Frame, type Key, runApp } from "tui"
 import type { Config } from "../config/config.ts"
 import type { Paths } from "../config/xdg.ts"
 import { createWorkspace, type Workspace } from "../core/workspace.ts"
+import { COMMANDS } from "./commands.ts"
 import { type Action, createKeymap, keyName } from "./keymap.ts"
 import { createStore, itemKey, type Store } from "./state.ts"
 import { createView, type View } from "./view.ts"
@@ -84,50 +85,9 @@ export function createController(workspace: Workspace, config: Config, redraw: (
 
   function runCommand(line: string): void {
     const [name = "", ...rest] = line.trim().split(/\s+/)
-    const argument = rest.join(" ")
-    switch (name) {
-      case "q":
-      case "q!":
-      case "quit":
-        return quit()
-      case "help":
-        state.overlay = { kind: "help", scroll: 0 }
-        return
-      case "reload":
-        return store.reload()
-      case "cache":
-        if (argument === "clear") return store.clearCache()
-        return store.say("Try :cache clear", "error")
-      case "view":
-      case "provider": {
-        const wanted = argument.toLowerCase()
-        const rows = store.state.rows
-        const found = rows.find((row) => {
-          if (row.kind !== "source") return false
-          if (name === "provider") return row.source.id === `${wanted}:mine`
-          return row.source.label.toLowerCase() === wanted || row.source.label.toLowerCase().startsWith(wanted)
-        })
-        if (found?.kind !== "source") return store.say(`There's no ${name} called "${argument}".`, "error")
-        state.filters.sidebar = ""
-        state.sidebarCursor = rows.indexOf(found)
-        void store.load(found.source)
-        state.pane = "list"
-        return
-      }
-      case "open": {
-        const id = argument.replace(/^#/, "")
-        if (!/^\d+$/.test(id)) return store.say("Try :open 123", "error")
-        void store.load(store.sourceFor(`id:${id}`)).then(() => {
-          const item = store.visibleItems()[0]
-          if (!item) return store.say(`Couldn't find #${id}.`, "error")
-          void store.openItem(item)
-          state.pane = "detail"
-        })
-        return
-      }
-      default:
-        store.say(`Redline doesn't know :${name}. Press ? for the commands.`, "error")
-    }
+    const command = COMMANDS.find((candidate) => candidate.names.includes(name))
+    if (command) command.run(rest.join(" "), store, quit)
+    else store.say(`Redline doesn't know :${name}. Press ? for the commands.`, "error")
   }
 
   function submitPrompt(value: string): void {
