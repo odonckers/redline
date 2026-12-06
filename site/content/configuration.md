@@ -32,12 +32,15 @@ token_env = "REDLINE_WORK_TOKEN"     # the variable that holds the API key
 X-Redmine-Username = "${REDLINE_WORK_USER}"
 
 [providers.work.limits]
-per_minute = 60                       # requests started a minute
+per_minute = 60                       # requests started a minute, on average
 at_once = 2                           # requests in flight
 
 [providers.work.kinds]                # tracker name = Redline kind
 Epic = "epic"
 "User story" = "story"
+
+[providers.work.statuses]             # status name = category
+Resolved = "done"
 
 [providers.home]
 kind = "redmine"
@@ -68,13 +71,20 @@ Each `[providers.<name>]` table is one tracker. The name is yours to choose, suc
 | --- | --- |
 | `kind` | The tracker type. `redmine` is the only kind today. |
 | `url` | The address of the tracker. |
-| `token_env` | The environment variable that holds the token. Defaults to `REDLINE_<NAME>_TOKEN`, with the provider's name in upper case. |
+| `token_env` | The environment variable that holds the token. Defaults to `REDLINE_<NAME>_TOKEN`. See [Token names](#token-names). |
 | `headers` | Extra HTTP headers to send, for a gateway that wants them. |
-| `limits.per_minute` | The most requests Redline starts in a minute. |
-| `limits.at_once` | The most requests Redline has in flight at the same time. |
+| `limits.per_minute` | The most requests Redline starts in a minute, on average. Default 60. |
+| `limits.at_once` | The most requests Redline has in flight at the same time. Default 2. |
 | `kinds` | Maps tracker names to Redline kinds. |
+| `statuses` | Maps status names to Redline categories. |
 
-The `limits` settings control the pacer. [Rate limits](../rate-limits/) explains how it works.
+The `limits` settings control the pacer. Up to 8 requests may start back to back, so opening Redline is quick. After that they are spaced out. [Rate limits](../rate-limits/) explains how it works.
+
+### Token names
+
+When `token_env` is unset, Redline reads `REDLINE_<NAME>_TOKEN`. The name is the provider's name in upper case, with anything but letters and digits turned into `_`. A provider called `my-work` reads `REDLINE_MY_WORK_TOKEN`.
+
+A provider whose token is not set still shows in the sidebar, with the line to add to your shell profile. The other providers work as usual.
 
 ### Kinds
 
@@ -86,7 +96,18 @@ Epic = "epic"
 "User story" = "story"
 ```
 
-Quote a tracker name that has a space in it.
+Quote a tracker name that has a space in it. Without a table, a tracker named like "Bug" or "Defect" is a bug, "Epic" is an epic, "Story" or "Feature" is a story, and anything else is a task.
+
+### Statuses
+
+Every status has a category: `backlog`, `todo`, `active`, `done`, or `canceled`. Redline guesses it from the status name. Add a `statuses` table to change a guess:
+
+```toml
+[providers.work.statuses]
+Resolved = "done"
+```
+
+Without a table, a closed status named like "Rejected" is canceled and other closed ones are done. "Backlog" is backlog, "New" or "Open" is to do, and other open ones are active.
 
 ## Views
 
@@ -96,7 +117,7 @@ A view is a saved query. Views show in the sidebar. Open one with `Enter`, or wi
 | --- | --- |
 | `name` | The name in the sidebar. |
 | `query` | A query in the [query language](../queries/). |
-| `provider` | Runs the view on this provider only. |
+| `provider` | Runs the view on this provider only. Without it, the view runs on every provider and merges the results. |
 
 ## Environment variables in strings
 
@@ -110,4 +131,16 @@ Use this for anything you keep out of the file: a URL, a user name, or a header.
 
 ## The cache
 
-Redline keeps answers from the tracker in `$XDG_CACHE_HOME/redline`, which is `~/.cache/redline` when `XDG_CACHE_HOME` is unset. Deleting the cache is always safe. You can also clear it from inside Redline with `:cache clear`.
+Redline keeps answers from the tracker in `$XDG_CACHE_HOME/redline`, which is `~/.cache/redline` when `XDG_CACHE_HOME` is unset. Deleting the cache is always safe. Clear it from a shell with `redline cache clear`, or from inside Redline with `:cache clear`.
+
+## Commands for the config
+
+```sh
+$ redline config init
+$ redline config check
+$ redline config path
+```
+
+- `redline config init` writes a starting config file.
+- `redline config check` signs in to each provider and reports.
+- `redline config path` prints where the file is.

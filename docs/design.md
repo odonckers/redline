@@ -14,8 +14,9 @@ is shaped so Jira, Linear, GitHub and GitLab fit it too; see
   side, with one list of everything assigned to you.
 - **One query language.** The same query works on every tracker. Each
   provider runs as much of it on the server as it can.
-- **Keys first.** Vim keys and arrow keys both work everywhere. Text fields
-  are the only place you type, so there is no mode to remember elsewhere.
+- **Keys first.** Vim keys and arrow keys both work everywhere. You only
+  type in text fields, so the only modes are `NORMAL` and, while a text field
+  has the keys, `INSERT`. The status line always shows which.
 - **Config in files, secrets in the environment.** Config follows the XDG
   base directory spec. Tokens only ever come from environment variables.
 
@@ -60,12 +61,15 @@ token_env = "REDLINE_WORK_TOKEN"     # the variable that holds the API key
 X-Redmine-Username = "${REDLINE_WORK_USER}"
 
 [providers.work.limits]
-per_minute = 60                       # requests started a minute
+per_minute = 60                       # requests started a minute, on average
 at_once = 2                           # requests in flight
 
 [providers.work.kinds]                # tracker name = Redline kind
 Epic = "epic"
 "User story" = "story"
+
+[providers.work.statuses]             # status name = category
+Resolved = "done"
 
 [providers.home]
 kind = "redmine"
@@ -84,12 +88,26 @@ query = "milestone:\"2.0\" sort:priority"
 
 - Any string can use `${VAR}`, which is replaced with that environment
   variable. A missing variable is an error that names it.
-- `token_env` defaults to `REDLINE_<NAME>_TOKEN`, with the provider's name in
-  upper case.
+- `token_env` defaults to `REDLINE_<NAME>_TOKEN`: the provider's name in
+  upper case, with anything but letters and digits turned into `_`. So
+  `my-work` reads `REDLINE_MY_WORK_TOKEN`.
+- A provider whose token isn't set still shows in the sidebar, with the line
+  to add to your shell profile. The others work as usual.
+- A view without `provider` runs on every provider and merges the results.
+- `limits` default to 60 requests a minute and 2 at once. Up to 8 may start
+  back to back, so opening Redline is quick; past that they're spaced out.
+- `kinds` and `statuses` change Redline's guesses. Without them, a tracker
+  named like "Bug" or "Defect" is a bug, "Epic" an epic, "Story" or
+  "Feature" a story, and anything else a task. A closed status named like
+  "Rejected" is canceled, other closed ones are done, "Backlog" is backlog,
+  "New" or "Open" is to do, and other open ones are active.
 - With no config file, `REDLINE_URL` and `REDLINE_TOKEN` define one Redmine
   provider called `redmine`.
 - The cache lives in `$XDG_CACHE_HOME/redline` (`~/.cache/redline`). Deleting
-  it is always safe.
+  it is always safe: `redline cache clear` does.
+- `redline config init` writes a starting config, `redline config check`
+  signs in to each provider and reports, and `redline config path` prints
+  where the file is.
 
 ## Queries
 
@@ -132,7 +150,6 @@ Keys work the same in every pane. `?` shows them all.
 | `Enter` | Open the item or view under the cursor |
 | `Esc` | Close what's open, or go back a pane |
 | `/` | Filter the loaded list as you type. No requests |
-| `n` `N` | Next and previous filter match |
 | `s` | Query the tracker (the query bar) |
 | `:` | Command line |
 | `r` | Reload what's on screen from the tracker |
@@ -156,15 +173,17 @@ Every request goes through its provider's transport:
 
 1. **Cache.** Answers are kept on disk by request. A fresh answer is used
    without asking the tracker. A stale one is shown at once and refreshed in
-   the background.
+   the background. Lists stay fresh for 2 minutes, items for 5, and projects,
+   statuses and trackers for a day. `r` asks again now.
 2. **Pacer.** At most `at_once` requests in flight, and `per_minute` started a
-   minute, evenly spaced. What you are waiting for goes before background
-   refreshes.
+   minute on average: a burst of 8, then evenly spaced. What you are waiting
+   for goes before background refreshes.
 3. **Backoff.** A `429` or `503` pauses every request to that provider for as
    long as `Retry-After` says, or with growing, jittered backoff. The pace then
    halves and recovers as requests succeed.
-4. **Budget.** When a tracker reports how many requests are left, the status
-   line shows it.
+4. **Budget.** When a tracker reports how many requests are left
+   (`X-RateLimit-Remaining` or `RateLimit-Remaining`), the status line shows
+   it. Redmine has no such header unless a gateway in front of it adds one.
 
 Writes (comments, status changes) skip the cache and clear the cached lists
 of that provider.

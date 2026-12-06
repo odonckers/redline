@@ -14,6 +14,14 @@ assignee:me status:open sort:-updated
 
 Press `s` to open the query bar, type a query, and press `Enter`. Save queries you run often as [views](../configuration/#views).
 
+<figure class="shot shot--doc">
+<picture>
+<source srcset="{{root}}assets/shots/query-light.png" media="(prefers-color-scheme: light)">
+<img src="{{root}}assets/shots/query-dark.png" width="1360" height="720" alt="Redline after the query kind:bug status:any sort:-updated. The list shows nineteen issues with status, title, assignee and age. Rejected and closed items are dimmed." loading="lazy" decoding="async">
+</picture>
+<figcaption>The query <code>kind:bug status:any sort:-updated</code> in Redline.</figcaption>
+</figure>
+
 ## Terms
 
 | Term | Means |
@@ -73,11 +81,18 @@ Use `/` to find something on screen. Use `s` when you want a different set of it
 
 ## From a shell
 
-`redline query` runs a query without the interface and prints JSON:
+`redline query` runs a query without the interface and prints the items as a table:
 
 ```sh
-$ redline query 'assignee:me status:open' --json
+$ redline query 'assignee:me status:open'
 ```
+
+Add `--json` for JSON. Two more options:
+
+| Option | Does |
+| --- | --- |
+| `--provider <name>` | Pick a provider. The default is the config's default |
+| `--limit <n>` | Stop after `n` items. The default is 50 |
 
 ## Examples
 

@@ -1,10 +1,9 @@
 /* Hallmark · shape: Workbench · genre: atmospheric · theme: Terminal (deal 1/3, seed redline-keyboard-first-terminal-tui-4f51·86ed7b46·2026-12-06·r0), recoloured red by request · job: try · draw: manual
- * hero: Banner over the product (head and install above, the TUI across twelve columns) · nav: edge-aligned bar, wordmark, doc links, GitHub · footer: mast · imagery: the product, built in HTML (no capture possible yet) · signature: the Redline TUI built live, moved with j and k
+ * hero: Banner over the product (head and install above, the TUI across twelve columns) · nav: edge-aligned bar, wordmark, doc links, GitHub · footer: mast · imagery: real screenshots of the product · signature: the real Redline screenshot
  * axes: dark/mono/chromatic-red · posture: committed · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, a docs site argues little; the hero makes one claim (only what is on screen) and the next section proves it with the four request steps */
 /* Hallmark · waive 26b · no control on the site can be disabled, no aria-disabled anywhere · the copy buttons and tabs are always live, so a disabled state would style nothing */
 /* Hallmark · dismissed 58 · about 150 of the counted words are the TUI sample rows and the mobile query list repeats the diagram, so the prose stays under budget */
-/* Hallmark · waive 47b · one TUI frame built in HTML, no title bar or window chrome · the terminal client is the product and cannot be captured until it ships */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -118,70 +117,12 @@ main > section.hero { border-top: 0; padding-block: var(--space-2xl) var(--secti
 .install:has(input[value="npm"]:checked) [data-for="brew"],
 .install:has(input[value="brew"]:checked) [data-for="npm"] { display: none; }
 
-/* The TUI */
-.tui-figure { margin: 0; background: none; overflow: visible; }
-.tui { --tui-font: 0.8125rem; display: grid; grid-template-rows: auto 1fr auto; background: var(--tui-bg); color: var(--tui-fg); border: var(--rule-hair) solid var(--tui-line); font-size: var(--tui-font); line-height: 1.75; font-stretch: 100%; }
-.tui:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
-.tui p, .tui ul, .tui dl, .tui dd { margin: 0; padding: 0; list-style: none; }
-.tui-dim { color: var(--tui-dim); }
-.tui-top { display: flex; gap: var(--space-lg); padding: var(--space-2xs) var(--space-md); border-bottom: var(--rule-hair) solid var(--tui-line); white-space: nowrap; overflow: hidden; }
-.tui-crumb b { color: var(--tui-fg); font-weight: 700; }
-.tui-crumb { color: var(--tui-fg-2); }
-.tui-query { color: var(--tui-fg); flex: 1; overflow: hidden; text-overflow: ellipsis; }
-.tui-count { color: var(--tui-dim); }
-.tui-body { display: grid; grid-template-columns: 22ch minmax(0, 1fr) 36ch; min-height: 0; }
-.tui-pane { padding: var(--space-sm) 0; min-width: 0; }
-.tui-pane + .tui-pane { border-left: var(--rule-hair) solid var(--tui-line); }
-.tui-pane.is-focus { box-shadow: inset 0 2px 0 var(--tui-accent); }
-.tui .tui-group { padding: var(--space-sm) var(--space-md) 0; color: var(--tui-dim); }
-.tui .tui-group:first-child { padding-top: 0; }
-.tui-side li { padding: 0 var(--space-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tui-fg-2); }
-.tui-side li.is-current { color: var(--tui-fg); }
-.tui-side li.is-current::before { content: "> "; color: var(--tui-accent); }
-.tui-side li:not(.is-current)::before { content: "  "; white-space: pre; }
-.tui-side li.tui-nest { padding-left: calc(var(--space-md) + 2ch); }
-.tui-list table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.tui-list th { color: var(--tui-dim); font-weight: 400; text-align: left; padding: 0 var(--space-sm) var(--space-2xs); }
-.tui-list td { padding: 0 var(--space-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--tui-fg-2); }
-.tui-list th:first-child, .tui-list td:first-child { width: calc(5ch + var(--space-md) + var(--space-sm)); padding-left: var(--space-md); color: var(--tui-dim); }
-.tui-list .c-kind { width: calc(5ch + var(--space-lg)); }
-.tui-list .c-status { width: calc(7ch + var(--space-lg)); }
-.tui-list .c-upd { width: calc(7ch + var(--space-xl)); text-align: right; padding-right: var(--space-md); color: var(--tui-dim); }
-.tui-list .s-active { color: var(--tui-fg); font-weight: 700; }
-.tui-list .s-backlog { color: var(--tui-dim); }
-.tui-list tr.is-selected td { background: var(--tui-select); color: var(--tui-fg); }
-.tui-list tr.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--tui-accent); color: var(--tui-fg); }
-.tui-item { padding-inline: var(--space-md); }
-.tui-item-id { color: var(--tui-dim); }
-.tui .tui-item-title { color: var(--tui-fg); font-weight: 700; margin-block: var(--space-2xs) var(--space-md); line-height: 1.5; }
-.tui-item dl { display: grid; grid-template-columns: 10ch minmax(0, 1fr); }
-.tui-item dt { color: var(--tui-dim); }
-.tui-item dd { color: var(--tui-fg-2); }
-.tui .tui-hint { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2xs) var(--space-sm); margin-top: var(--space-lg); color: var(--tui-dim); }
-.tui-key { display: inline-block; justify-self: start; min-width: 2ch; padding: 0 0.4ch; text-align: center; background: var(--tui-bg-2); border: var(--rule-hair) solid var(--tui-line); color: var(--tui-fg); line-height: 1.5; }
-.tui-status { display: flex; gap: var(--space-md); align-items: center; background: var(--tui-bg-2); border-top: var(--rule-hair) solid var(--tui-line); white-space: nowrap; overflow: hidden; color: var(--tui-fg-2); }
-.tui-mode { background: var(--tui-accent); color: var(--tui-accent-ink); font-weight: 700; padding: 0 var(--space-sm); }
-.tui-pos { margin-left: auto; color: var(--tui-dim); }
-.tui-budget { color: var(--tui-fg); }
-.tui-status > :last-child { padding-right: var(--space-md); }
-.tui-figure figcaption { margin-top: var(--space-sm); color: var(--color-muted); font-size: var(--text-sm); }
+/* Screenshots */
+.shot { margin: 0; }
+.shot img { display: block; width: 100%; height: auto; border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-2); }
+.shot figcaption { margin-top: var(--space-sm); color: var(--color-muted); font-size: var(--text-sm); }
+.shot--doc { margin-block: var(--space-xl); }
 kbd { display: inline-block; min-width: 1.6em; padding: 0 0.35em; text-align: center; border: var(--rule-hair) solid var(--color-rule-2); border-bottom-width: 2px; background: var(--color-paper-2); color: var(--color-ink); line-height: 1.4; }
-
-@media (max-width: 75rem) {
-	.tui-body { grid-template-columns: 20ch minmax(0, 1fr); }
-	.tui-item { display: none; }
-}
-@media (max-width: 40rem) {
-	.tui { --tui-font: 0.6875rem; min-height: 0; }
-	.tui-body { grid-template-columns: 15ch minmax(0, 1fr); }
-	.tui-list .c-kind, .tui-list .c-status, .tui-list .c-upd { display: none; }
-	.tui-list th:first-child, .tui-list td:first-child { width: 6ch; padding-left: var(--space-xs); }
-	.tui-list td, .tui-list th { padding-inline: var(--space-2xs); }
-	.tui-side li, .tui-group { padding-inline: var(--space-xs); }
-	.tui-top { gap: var(--space-sm); padding-inline: var(--space-xs); }
-	.tui-crumb, .tui-count, .tui-status > .tui-dim { display: none; }
-	.tui-status { gap: var(--space-sm); }
-}
 
 /* Request steps as rows */
 .steps-rows { margin: 0; padding: 0; list-style: none; counter-reset: step; border-top: var(--rule-hair) solid var(--color-rule-2); }

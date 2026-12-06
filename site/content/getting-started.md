@@ -62,7 +62,7 @@ $ source ~/.zshrc
 
 ## 4. Write a config file
 
-Create the file `~/.config/redline/config.toml`:
+Run `redline config init` to write a starting config file. To write it yourself, create `~/.config/redline/config.toml` (`redline config path` prints where Redline looks):
 
 ```sh
 $ mkdir -p ~/.config/redline
@@ -76,7 +76,7 @@ kind = "redmine"
 url = "https://redmine.example.com"
 ```
 
-The provider is called `work`, so Redline reads its token from `REDLINE_WORK_TOKEN`. To use another variable, set `token_env`. See [Configuration](../configuration/) for every setting.
+The provider is called `work`, so Redline reads its token from `REDLINE_WORK_TOKEN`. To use another variable, set `token_env`. Run `redline config check` to sign in to each provider and see what is wrong. See [Configuration](../configuration/) for every setting.
 
 ## 5. Run Redline
 
@@ -84,7 +84,7 @@ The provider is called `work`, so Redline reads its token from `REDLINE_WORK_TOK
 $ redline
 ```
 
-Redline opens on the `work` provider. The sidebar lists the provider, your views, and its projects. The list shows the issues, and the status line at the bottom shows the mode.
+Redline opens on the `work` provider. The sidebar lists the provider, your views, and its projects. The list shows the issues, and the status line at the bottom shows the mode, `NORMAL` or `INSERT`. A provider whose token is missing still shows, with the line to add.
 
 Try these keys:
 

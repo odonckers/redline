@@ -5,14 +5,20 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a bug. Please don't paste API keys, server URLs you
-        don't want public, or other people's issue data. Security problems go
-        through the Security tab instead (see SECURITY.md).
+        Thanks for reporting a bug. Don't paste API keys, server addresses you
+        want kept private, or other people's issue data. Report security
+        problems privately instead (see SECURITY.md).
+  - type: checkboxes
+    id: searched
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the existing issues and read the docs at https://odonckers.github.io/redline/.
+          required: true
   - type: textarea
     id: what-happened
     attributes:
       label: What happened?
-      description: What you saw, and what you expected to see instead.
     validations:
       required: true
   - type: textarea
@@ -20,42 +26,51 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open ...
+        1. Run `redline` with this config: ...
         2. Press ...
         3. See ...
     validations:
       required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
   - type: input
-    id: redline-version
+    id: version
     attributes:
       label: Redline version
-      description: Shown in the About window.
+      description: The output of `redline --version`.
     validations:
       required: true
   - type: dropdown
-    id: os
+    id: install
     attributes:
-      label: Operating system
+      label: How you installed it
       options:
-        - macOS
-        - Windows
-        - Both
+        - Homebrew
+        - npm
+        - Release binary
+        - From source
     validations:
       required: true
   - type: input
-    id: os-version
+    id: system
     attributes:
-      label: OS version
-      placeholder: e.g. macOS 26.1, Windows 11 24H2
+      label: OS, terminal and shell
+      description: Terminal apps break in terminal-specific ways, so the terminal matters.
+      placeholder: macOS 26.1, Ghostty 1.3, zsh
+    validations:
+      required: true
   - type: input
-    id: redmine-version
+    id: tracker
     attributes:
-      label: Redmine version
-      description: Shown under Administration > Information, or ask your Redmine admin. Redline supports 6.1 and later.
-      placeholder: e.g. 7.0.3
+      label: Tracker and version
+      placeholder: Redmine 7.0.3
   - type: textarea
     id: logs
     attributes:
-      label: Logs or screenshots
-      description: Remove any API keys or private data first.
+      label: Output or screenshots
+      description: Remove API keys and private data first.
       render: text

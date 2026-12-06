@@ -12,6 +12,7 @@ on:
     paths:
       - "site/**"
       - "docs/**"
+      - "assets/**"
       - ".github/workflows/site.yml"
   workflow_dispatch:
 

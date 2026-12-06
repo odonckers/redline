@@ -41,7 +41,7 @@ Two parts of the mapping need a closer look.
 
 **Kinds are mapped by name.** Each Redmine admin names their own trackers. Redline maps names to its five kinds (`theme`, `epic`, `story`, `task`, and `bug`) with defaults that you can change in the [`kinds` table](../configuration/#kinds).
 
-**Statuses get a category.** Redmine only says whether a status is closed. Redline needs one of `backlog`, `todo`, `active`, `done`, or `canceled`, so it guesses the category from the status name.
+**Statuses get a category.** Redmine only says whether a status is closed. Redline needs one of `backlog`, `todo`, `active`, `done`, or `canceled`, so it guesses the category from the status name. Add a [`statuses` table](../configuration/#statuses) to change a guess.
 
 ## Planned
 

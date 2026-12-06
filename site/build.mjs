@@ -252,6 +252,9 @@ async function build() {
 	await rm(outDir, { recursive: true, force: true });
 	await mkdir(outDir, { recursive: true });
 	await cp(join(root, "assets"), join(outDir, "assets"), { recursive: true });
+	// The app's screenshots and demo live once, in the repo's assets/, where the VHS tapes write them.
+	await cp(join(root, "..", "assets", "screenshots"), join(outDir, "assets", "shots"), { recursive: true });
+	await cp(join(root, "..", "assets", "demo.gif"), join(outDir, "assets", "shots", "demo.gif"));
 
 	for (const page of pages) {
 		const main = page.kind === "doc" ? docLayout(pages, page, curlyApostrophes(md.parse(page.body))) : page.body;

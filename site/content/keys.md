@@ -25,7 +25,6 @@ Keys work the same in every pane. Vim keys and arrow keys both work everywhere. 
 | Key | Does |
 | --- | --- |
 | `/` | Filter the loaded list as you type. No requests |
-| `n` `N` | Next and previous filter match |
 | `s` | Query the tracker in the query bar |
 | `:` | Open the command line |
 | `r` | Reload what's on screen from the tracker |
@@ -63,4 +62,26 @@ Press `:` to open the command line, type a command, and press `Enter`.
 
 ## Typing
 
-You type in four places: the filter, the query bar, the command line, and the comment box. Each one shows `INSERT` in the status line while it has the keys. `Esc` leaves it. Everywhere else, every key is a command.
+Redline has two modes, and the status line always shows which. It reads `NORMAL` when every key is a command. It reads `INSERT` while a text field has the keys.
+
+You type in four places: the filter, the query bar, the command line, and the comment box. `Esc` leaves a text field.
+
+### The comment box
+
+Press `c` on an item to open it.
+
+| Key | Does |
+| --- | --- |
+| `Ctrl+S` | Send the comment |
+| `Enter` | Add a line |
+| `Esc` | Close the box and keep your draft. Press `c` to go back to it |
+
+### The status picker
+
+Press `t` on an item to pick a new status.
+
+| Key | Does |
+| --- | --- |
+| `j` `k` / `↓` `↑` | Move through the statuses |
+| `Enter` | Set the status |
+| `Esc` | Close without changing it |

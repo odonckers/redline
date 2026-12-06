@@ -32,74 +32,12 @@ $ brew install redline</code></pre>
 	</div>
 
 	<div class="container">
-		<figure class="tui-figure" data-slot="tui-main" data-kind="product">
-			<div class="tui" tabindex="0" role="region" data-tui aria-label="Redline running in a terminal: a sidebar of providers, views and projects, a list of issues, an open item and a status line. Focus it and press j and k to move." aria-describedby="tui-caption">
-				<div class="tui-top" aria-hidden="true">
-					<span class="tui-crumb"><b>work</b> / Assigned to me</span>
-					<span class="tui-query"><span class="tui-dim">s</span> assignee:me status:open sort:-updated</span>
-					<span class="tui-count">9 items</span>
-				</div>
-				<div class="tui-body">
-					<div class="tui-pane tui-side" data-pane="side">
-						<p class="tui-group">Providers</p>
-						<ul>
-							<li class="is-current">work</li>
-							<li>home</li>
-						</ul>
-						<p class="tui-group">Views</p>
-						<ul>
-							<li class="is-current">Assigned to me</li>
-							<li>Bugs this week</li>
-							<li>Release 2.0</li>
-						</ul>
-						<p class="tui-group">Projects</p>
-						<ul>
-							<li>web</li>
-							<li class="tui-nest">web/checkout</li>
-							<li>api</li>
-							<li>mobile</li>
-						</ul>
-					</div>
-					<div class="tui-pane tui-list is-focus" data-pane="list">
-						<table>
-							<thead>
-								<tr><th scope="col">id</th><th scope="col" class="c-kind">kind</th><th scope="col" class="c-status">status</th><th scope="col">title</th><th scope="col" class="c-upd">updated</th></tr>
-							</thead>
-							<tbody>
-								<tr class="is-selected" data-status="In progress" data-milestone="2.0"><td>4821</td><td class="c-kind">bug</td><td class="c-status s-active">active</td><td>Login page rejects valid SSO tokens</td><td class="c-upd">2h</td></tr>
-								<tr data-status="New" data-milestone="2.0"><td>4817</td><td class="c-kind">story</td><td class="c-status s-todo">todo</td><td>Export the filtered list as CSV</td><td class="c-upd">5h</td></tr>
-								<tr data-status="In progress" data-milestone="2.0"><td>4809</td><td class="c-kind">task</td><td class="c-status s-active">active</td><td>Move the session store to Redis</td><td class="c-upd">1d</td></tr>
-								<tr data-status="New" data-milestone="none"><td>4790</td><td class="c-kind">bug</td><td class="c-status s-todo">todo</td><td>Date picker ignores the week start</td><td class="c-upd">1d</td></tr>
-								<tr data-status="In progress" data-milestone="2.0"><td>4751</td><td class="c-kind">epic</td><td class="c-status s-active">active</td><td>New checkout flow</td><td class="c-upd">2d</td></tr>
-								<tr data-status="Feedback" data-milestone="2.0"><td>4744</td><td class="c-kind">bug</td><td class="c-status s-active">active</td><td>Attachments over 20 MB time out</td><td class="c-upd">3d</td></tr>
-								<tr data-status="Backlog" data-milestone="none"><td>4738</td><td class="c-kind">story</td><td class="c-status s-backlog">backlog</td><td>Show due dates in the overview</td><td class="c-upd">4d</td></tr>
-								<tr data-status="New" data-milestone="2.1"><td>4730</td><td class="c-kind">task</td><td class="c-status s-todo">todo</td><td>Write upgrade notes for 2.0</td><td class="c-upd">6d</td></tr>
-								<tr data-status="Backlog" data-milestone="none"><td>4702</td><td class="c-kind">theme</td><td class="c-status s-backlog">backlog</td><td>Accessibility pass</td><td class="c-upd">2w</td></tr>
-							</tbody>
-						</table>
-					</div>
-					<div class="tui-pane tui-item" data-pane="item">
-						<p class="tui-item-id">#<span data-field="id">4821</span> <span data-field="kind">bug</span></p>
-						<p class="tui-item-title" data-field="title">Login page rejects valid SSO tokens</p>
-						<dl>
-							<dt>status</dt><dd data-field="status">In progress</dd>
-							<dt>assignee</dt><dd>you</dd>
-							<dt>milestone</dt><dd data-field="milestone">2.0</dd>
-							<dt>project</dt><dd>web</dd>
-						</dl>
-						<p class="tui-hint"><span class="tui-key">c</span><span>comment</span><span class="tui-key">t</span><span>change status</span><span class="tui-key">a</span><span>assign to me</span><span class="tui-key">o</span><span>open in browser</span></p>
-					</div>
-				</div>
-				<div class="tui-status" aria-hidden="true">
-					<span class="tui-mode">NORMAL</span>
-					<span>work</span>
-					<span class="tui-dim">Assigned to me</span>
-					<span class="tui-pos"><span data-field="pos">1</span>/9</span>
-					<span class="tui-budget">412 requests left</span>
-					<span class="tui-dim">? help</span>
-				</div>
-			</div>
-			<figcaption id="tui-caption">Built in HTML from the design, with sample data. Click it and press <kbd>j</kbd> and <kbd>k</kbd>.</figcaption>
+		<figure class="shot">
+			<picture>
+				<source srcset="{{root}}assets/shots/item-light.png" media="(prefers-color-scheme: light)">
+				<img src="{{root}}assets/shots/item-dark.png" width="1360" height="720" alt="Redline in a terminal. A sidebar lists a Redmine provider, its views and projects. The list shows eight issues with status and age. The open item, a bug called Timeline view with dependencies, shows its status, priority, assignee, milestone and due date. The status line reads NORMAL." fetchpriority="high">
+			</picture>
+			<figcaption>The real app, showing an issue in a local Redmine.</figcaption>
 		</figure>
 	</div>
 </section>
@@ -112,7 +50,7 @@ $ brew install redline</code></pre>
 		</div>
 		<ol class="steps-rows">
 			<li><h3>Cache</h3><p>Answers stay on disk. A stale one shows at once and refreshes in the background.</p></li>
-			<li><h3>Pacer</h3><p><code>per_minute</code> and <code>at_once</code> per provider, evenly spaced. What you wait for goes first.</p></li>
+			<li><h3>Pacer</h3><p>60 requests a minute and 2 at once per provider, by default. A burst of 8, then evenly spaced. What you wait for goes first.</p></li>
 			<li><h3>Backoff</h3><p>A <code>429</code> or <code>503</code> pauses every request to that tracker for as long as <code>Retry-After</code> says.</p></li>
 			<li><h3>Budget</h3><p>When the tracker reports the requests you have left, the status line shows them.</p></li>
 		</ol>
@@ -126,6 +64,13 @@ $ brew install redline</code></pre>
 			<h2 id="query-title">One query language for every tracker.</h2>
 			<p class="lead">The provider runs what it can on the server. Redline filters the rest and marks the list with <span class="approx">&asymp;</span>.</p>
 		</div>
+		<figure class="shot shot--doc">
+			<picture>
+				<source srcset="{{root}}assets/shots/query-light.png" media="(prefers-color-scheme: light)">
+				<img src="{{root}}assets/shots/query-dark.png" width="1360" height="720" alt="Redline after the query kind:bug status:any sort:-updated. The list shows nineteen issues with status, title, assignee and age. Rejected and closed items are dimmed." loading="lazy" decoding="async">
+			</picture>
+			<figcaption>The query <code>kind:bug status:any sort:-updated</code> in the real app.</figcaption>
+		</figure>
 		<div class="query-diagram" tabindex="0" role="region" aria-label="A query, term by term">
 <pre><span class="q-prompt">s</span> <span class="q-term">assignee:me</span> <span class="q-term">status:open</span> <span class="q-term">updated:&gt;-7d</span> <span class="q-term">login page</span>
   <span class="q-caret">^^^^^^^^^^^</span> <span class="q-caret">^^^^^^^^^^^</span> <span class="q-caret">^^^^^^^^^^^^</span> <span class="q-caret">^^^^^^^^^^</span>
@@ -151,7 +96,7 @@ $ brew install redline</code></pre>
 			<p class="lead">Add a provider for each tracker. A view without a provider covers them all.</p>
 			<ul class="facts">
 				<li>Config lives in <code>~/.config/redline/config.toml</code>, following XDG.</li>
-				<li>Tokens come only from environment variables.</li>
+				<li>Tokens come only from environment variables. A provider with no token still shows, with the line to add.</li>
 				<li>Any string can read <code>${VAR}</code> from the environment.</li>
 			</ul>
 			<p class="more"><a href="{{root}}configuration/">Every setting</a></p>
@@ -178,7 +123,7 @@ query = "kind:bug updated:>-7d status:open"</code></pre>
 	<div class="container">
 		<div class="section-head">
 			<h2 id="keys-title">Vim keys. Arrows work too.</h2>
-			<p class="lead">You only type in text fields, and each one says <code>INSERT</code> while it has the keys.</p>
+			<p class="lead">You only type in text fields. The status line says <code>NORMAL</code>, or <code>INSERT</code> while a text field has the keys.</p>
 		</div>
 		<dl class="keygrid">
 			<div><dt><kbd>j</kbd><kbd>k</kbd></dt><dd>Move down and up</dd></div>
@@ -189,6 +134,7 @@ query = "kind:bug updated:>-7d status:open"</code></pre>
 			<div><dt><kbd>t</kbd></dt><dd>Change its status</dd></div>
 			<div><dt><kbd>a</kbd></dt><dd>Assign it to you</dd></div>
 			<div><dt><kbd>:</kbd></dt><dd>Command line</dd></div>
+			<div><dt><kbd>?</kbd></dt><dd>Show every key</dd></div>
 		</dl>
 		<p class="more"><a href="{{root}}keys/">All keys and commands</a></p>
 	</div>
