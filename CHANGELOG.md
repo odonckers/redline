@@ -2,16 +2,12 @@
 
 Every release of Redline, from its commits.
 
-## Unreleased
+## 0.2.0 (2026-12-06)
 
 ### Features
 
 - **loading:** ask Redmine for what's on screen instead of syncing every issue (#84)
-- rebuild redline as a terminal app on the tui library
-
-### Docs
-
-- **site:** add the redline website
+- rebuild redline as a terminal app (#94)
 
 ## 0.1.2 (2026-11-09)
 
