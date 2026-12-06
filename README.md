@@ -1,60 +1,151 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo-light.svg" alt="Redline" width="112" height="112">
+</picture>
+
 # Redline
 
-A fast, keyboard-first desktop app for Redmine, in the style of Linear. It
-runs natively on macOS and Windows and works with any Redmine server using
-your own API key: no admin rights and no plugins.
+Your issue trackers, in the terminal, at the speed of Vim.
 
-Redline is in early development, working towards its first release.
+[![CI](https://img.shields.io/github/actions/workflow/status/odonckers/redline/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/odonckers/redline/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/odonckers/redline?style=flat-square)](https://github.com/odonckers/redline/releases)
+[![npm](https://img.shields.io/npm/v/redline-tui?style=flat-square)](https://www.npmjs.com/package/redline-tui)
+[![License](https://img.shields.io/github/license/odonckers/redline?style=flat-square)](LICENSE)
 
-## What it does
+[Website](https://odonckers.github.io/redline/) · [Install](#install) · [Docs](https://odonckers.github.io/redline/getting-started/) · [Contributing](CONTRIBUTING.md)
 
-- Lists your issues, your teams' issues and cycles (Redmine versions), grouped
-  and filtered the way Linear does.
-- Opens, edits and comments on issues, and creates new ones, from the keyboard
-  or the command menu (Cmd+K on macOS, Ctrl+K on Windows).
-- Keeps a local copy of what you can see, so lists are instant and work while
-  the server is slow, and pulls changes in the background.
+<img src="assets/demo.gif" alt="Redline in a terminal: moving down a list of Redmine issues with j, opening one to read it, running a query for bugs, filtering the list, and opening the keys help" width="800">
 
-The goal is for everything in Redmine to have a place in Redline.
-[docs/parity.md](docs/parity.md) tracks each Redmine area, what its API
-allows, and where it lives in Redline.
+</div>
 
-## Supported Redmine versions
+## Why Redline exists
 
-Redmine 6.1 and later, with the REST API turned on (Administration > Settings
-> API). Older releases aren't supported. See
-[ADR 0005](docs/adr/0005-supported-redmine-versions.md).
+Issue trackers live in browser tabs that are slow to open, slow to search and
+built for the mouse. If your day already happens in a terminal, every trip to
+the tracker breaks your flow. Worse, the quick tools people script around
+trackers tend to hammer the API until the server rate-limits everyone.
+Redline puts your work in the terminal, behind keys you already know, and it
+asks the tracker for as little as it can.
 
-## Servers behind a proxy or gateway
+**Goals**
 
-Some organisations put a reverse proxy or gateway in front of Redmine that
-wants more than the API key, such as an `X-Redmine-Username` header or an
-access token. On the sign-in screen, open **Advanced** to add:
+- Fast to open and fast to move around, with Vim keys and arrow keys alike.
+- Quiet on the network: it never syncs a whole tracker, and it paces every
+  request.
+- One way to ask for work, whichever tracker holds it.
+- Config in plain files where you expect them, and secrets only in your
+  environment.
 
-- **Username**, sent as `X-Redmine-Username` with every request.
-- **Custom headers**, any name and value pairs your proxy needs.
+**Not for you if**
 
-Redline sends them with every request to that server (sign-in, sync, uploads
-and downloads) and to no other host. It keeps them in the system keychain
-with your API key, and never writes them to logs. To change them later, open
-Settings > Connection; Redline checks them with the server before saving.
-Headers Redline sets itself, such as `X-Redmine-API-Key`, `Accept` and
-`Content-Type`, can't be overridden.
+- You want to administer a tracker: projects, roles, workflows. Use its web
+  app for that.
+- You need boards, Gantt charts or time reports. Redline is for finding,
+  reading and moving work along.
+- Your tracker isn't Redmine yet. Others are planned; see
+  [docs/providers.md](docs/providers.md).
 
-If sign-in fails with a message about the server not letting the request
-through, its HTTP status code is shown: that's usually the proxy asking for
-something extra. Images linked from outside Redmine, and pages opened with
-"Open in Redmine" in your browser, don't carry these headers.
+## Features
 
-## Platforms
+- **Several trackers at once.** A work Redmine and a personal one side by
+  side, and one "My work" list across them.
+- **One query language.** `assignee:me status:open kind:bug updated:>-7d`
+  runs on the server wherever the tracker allows it. Anything it can't run is
+  applied to the loaded pages and marked `≈`.
+- **Vim keys, without the modes to remember.** `j` `k` `gg` `G` `Ctrl+d`,
+  counts like `5j`, `/` to filter, `:` for commands. You only type in text
+  fields, and the status line always shows `NORMAL` or `INSERT`.
+- **Quiet on the network.** A shared cache and pacer per tracker, `429`
+  backoff that honours `Retry-After`, and the request budget in the status
+  line when the server reports one.
+- **Read and act.** Read descriptions and activity, comment, change status,
+  assign to yourself, open in the browser or copy the link.
+- **Fast native binary.** Built with [scriptc](https://scriptc.dev): it
+  starts in milliseconds and needs no runtime.
 
-macOS and Windows 10 and 11.
+## Status
+
+Beta. CI tests every change against Redmine 6.1 and 7. Expect the config and
+keys to change before 1.0; the changelog will say when they do.
+
+## Install
+
+With Homebrew, on macOS or Linux:
+
+```sh
+brew tap odonckers/redline https://github.com/odonckers/redline
+brew install redline
+```
+
+With npm (needs Node.js 24 or later):
+
+```sh
+npm install -g redline-tui
+```
+
+Or download a binary for macOS or Linux from the
+[releases](https://github.com/odonckers/redline/releases), unpack it and put
+`redline` on your `PATH`.
+
+## Quick start
+
+```sh
+echo 'export REDLINE_WORK_TOKEN=<your Redmine API key>' >> ~/.zshrc && source ~/.zshrc
+redline config init      # then set url in ~/.config/redline/config.toml
+redline
+```
+
+Your API key is under **My account > API access key** in Redmine. To try it
+without a config file, set `REDLINE_URL` and `REDLINE_TOKEN` and run
+`redline`.
+
+Press `?` in Redline for every key.
+
+## Configuration
+
+Redline reads `$XDG_CONFIG_HOME/redline/config.toml`
+(`~/.config/redline/config.toml` by default, on macOS too):
+
+```toml
+[providers.work]
+kind = "redmine"
+url = "https://redmine.example.com"   # its token comes from REDLINE_WORK_TOKEN
+
+[providers.home]
+url = "${HOME_REDMINE_URL}"           # any string can read an env variable
+token_env = "HOME_REDMINE_KEY"
+
+[[views]]
+name = "Bugs this week"
+query = "kind:bug updated:>-7d status:open"
+```
+
+`redline config check` signs in to each provider and tells you what's wrong.
+The [configuration reference](https://odonckers.github.io/redline/configuration/)
+covers headers for gateways, request limits, and mapping your trackers and
+statuses.
+
+## Docs
+
+The [website](https://odonckers.github.io/redline/) has the getting started
+guide, the query language, every key and how Redline paces requests.
+[docs/design.md](docs/design.md) explains how it's built, and
+[docs/releasing.md](docs/releasing.md) how a release ships.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) to build Redline and run it against a
-local Redmine, and [docs/architecture.md](docs/architecture.md) for how it
-fits together.
+Bug reports, docs fixes and pull requests are welcome. Open an issue before
+building a feature, so we can agree on it first. [CONTRIBUTING.md](CONTRIBUTING.md)
+covers setup, the test Redmine in Docker and how to send a change.
+
+## Credits
+
+Built on Vercel Labs' [tui](https://tui-sdk.dev) and
+[scriptc](https://scriptc.dev). Inspired by [lazygit](https://github.com/jesseduffield/lazygit),
+[helix](https://github.com/helix-editor/helix) and
+[Linear](https://linear.app)'s keyboard-first design.
 
 ## License
 

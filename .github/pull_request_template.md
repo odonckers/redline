@@ -1,41 +1,25 @@
 <!--
-PR title must follow Conventional Commits, for example:
-  feat(ui): add command palette
-  fix(sync): page through journals past 100 entries
+The title must be a lowercase Conventional Commit, for example:
+  feat(query): read milestones by name
+  fix(tui): keep the cursor on the item after a reload
 It becomes the commit message on main when the PR is squash-merged.
 -->
 
-## What changed
-
-**Before:**
-
-**After:**
-
-<!-- One sentence on how it works, if that isn't obvious from the diff. -->
+## What and why
 
 Closes #
 
 ## How I tested it
 
-- [ ] macOS (WebKit)
-- [ ] Windows (WebView2)
-- [ ] Unit tests added or updated
-- Redmine version tested against:
-
-<!-- If you could only test on one platform, say so and a reviewer will check the other. -->
+- [ ] `npm run typecheck` and `npm test` pass
+- [ ] Tried it against a tracker (which one and version: )
+- [ ] `npm run build:native` still builds, if I changed what the app imports
 
 ## Screenshots
 
-<!-- Required for every PR that changes the UI: each changed screen in light and
-dark mode, before and after, from macOS and Windows where you can.
-Use the test Redmine or the demo data (`npm run dev`).
-Don't include real API keys, server URLs or anyone else's data. -->
+<!-- For any change to what the TUI shows. Use the dev Redmine, never real data or tokens. -->
 
 ## Checklist
 
-- [ ] Works with a regular (non-admin) API key and no Redmine plugins
-- [ ] Doesn't add unnecessary requests to the Redmine server
-- [ ] Keyboard shortcuts use Cmd on macOS and Ctrl on Windows
-- [ ] New dependencies are explained above
-- [ ] Screenshots of changed screens, light and dark (UI changes only)
-- [ ] Docs updated if behaviour or setup changed
+- [ ] Doesn't add requests a person didn't ask for
+- [ ] Docs updated if behaviour, keys or config changed (docs/ and site/content/)

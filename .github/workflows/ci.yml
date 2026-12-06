@@ -1,202 +1,87 @@
-# Runs on every pull request and on main.
-# Branch protection should require only the "CI passed" check: it fails if
-# any job below fails, so jobs can be added or renamed without touching
-# GitHub settings.
-#
-# Until the app is scaffolded (no package.json or src-tauri/Cargo.toml yet),
-# the jobs detect that, skip their steps and pass, so main stays green.
+# Type-checks and tests every push and pull request, builds the native
+# binary on Linux and macOS, and runs the provider against a real Redmine.
 
 name: CI
 
 on:
-  pull_request:
   push:
     branches: [main]
-  merge_group:
+  pull_request:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
-  web:
-    name: Lint, typecheck and test (TypeScript)
+  test:
+    name: Typecheck and test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
-      - name: Check whether the UI is scaffolded
-        id: scaffold
-        shell: bash
-        run: |
-          if [ -f package.json ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No package.json yet, skipping TypeScript checks."
-          fi
-
       - uses: actions/setup-node@v7
-        if: steps.scaffold.outputs.ready == 'true'
         with:
-          node-version: lts/*
+          node-version: 24
           cache: npm
-
-      - name: Install dependencies
-        if: steps.scaffold.outputs.ready == 'true'
-        run: npm ci
-
-      - name: Lint
-        if: steps.scaffold.outputs.ready == 'true'
-        run: npm run lint
-
-      - name: Type-check
-        if: steps.scaffold.outputs.ready == 'true'
-        run: npm run typecheck
-
-      - name: Unit tests
-        if: steps.scaffold.outputs.ready == 'true'
-        run: npm test
-
-  desktop:
-    name: Rust checks and Tauri build (${{ matrix.name }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macOS
-            os: macos-latest
-          - name: Windows
-            os: windows-latest
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Check whether the app is scaffolded
-        id: scaffold
-        shell: bash
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: The npm package builds and runs
         run: |
-          if [ -f package.json ] && [ -f src-tauri/Cargo.toml ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No Tauri app yet, skipping the desktop build."
-          fi
-
-      - uses: actions/setup-node@v7
-        if: steps.scaffold.outputs.ready == 'true'
-        with:
-          node-version: lts/*
-          cache: npm
-
-      - uses: dtolnay/rust-toolchain@stable
-        if: steps.scaffold.outputs.ready == 'true'
-        with:
-          components: rustfmt, clippy
-
-      - uses: Swatinem/rust-cache@v2
-        if: steps.scaffold.outputs.ready == 'true'
-
-      - name: Install dependencies
-        if: steps.scaffold.outputs.ready == 'true'
-        run: npm ci
-
-      # Tauri embeds the built UI at compile time, so the UI must be built
-      # before clippy and cargo test can compile the Rust side.
-      - name: Build UI
-        if: steps.scaffold.outputs.ready == 'true'
-        run: npm run build
-
-      - name: Check Rust formatting
-        if: steps.scaffold.outputs.ready == 'true' && runner.os == 'macOS'
-        run: cargo fmt --all -- --check
-
-      - name: Clippy
-        if: steps.scaffold.outputs.ready == 'true'
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-
-      - name: Rust tests
-        if: steps.scaffold.outputs.ready == 'true'
-        run: cargo test --workspace --locked
-
-      # Compiles the full app for this platform without making installers,
-      # which keeps PR builds fast. Signed installers belong in a separate
-      # release workflow.
-      - name: Tauri build
-        if: steps.scaffold.outputs.ready == 'true'
-        run: npx tauri build --no-bundle
+          npm run build
+          node dist/cli.js --version
 
   redmine:
-    name: Core against Redmine ${{ matrix.redmine }}
+    name: Against Redmine ${{ matrix.redmine }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # The oldest supported release and the latest major. Keep in step
-        # with "Supported Redmine versions" in the README.
         redmine: ["6.1", "7"]
-    env:
-      REDMINE_VERSION: ${{ matrix.redmine }}
     steps:
       - uses: actions/checkout@v7
-
-      - name: Check whether the core crate exists
-        id: scaffold
-        shell: bash
-        run: |
-          if [ -f crates/redline-core/Cargo.toml ] && [ -f dev/redmine/seed.sh ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Start Redmine
-        if: steps.scaffold.outputs.ready == 'true'
-        run: docker compose -f dev/redmine/compose.yaml up -d
-
-      - uses: dtolnay/rust-toolchain@stable
-        if: steps.scaffold.outputs.ready == 'true'
-
-      - uses: Swatinem/rust-cache@v2
-        if: steps.scaffold.outputs.ready == 'true'
+      - uses: actions/setup-node@v7
         with:
-          key: redmine-${{ matrix.redmine }}
-
-      # Only the core crate: it has no Tauri dependency, so this job needs no
-      # web view libraries.
-      - name: Build core tests
-        if: steps.scaffold.outputs.ready == 'true'
-        run: cargo test -p redline-core --locked --no-run
-
-      - name: Seed Redmine
-        if: steps.scaffold.outputs.ready == 'true'
-        # seed.sh prints REDLINE_TEST_API_KEY=<key> last. It's a throwaway
-        # key for a container that only lives for this job.
-        run: dev/redmine/seed.sh 2>/dev/null | tail -n 1 >> "$GITHUB_ENV"
-
-      - name: Run core tests against Redmine
-        if: steps.scaffold.outputs.ready == 'true'
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start and seed Redmine
         env:
-          REDLINE_TEST_REDMINE_URL: http://localhost:3000
-        run: cargo test -p redline-core --locked -- --test-threads=1
+          REDMINE_VERSION: ${{ matrix.redmine }}
+        run: |
+          docker compose -f dev/redmine/compose.yaml up -d
+          key="$(dev/redmine/seed.sh | tail -n 1 | sed 's/^REDLINE_TEST_API_KEY=//')"
+          echo "::add-mask::$key"
+          echo "REDLINE_TEST_KEY=$key" >> "$GITHUB_ENV"
+      - name: Live tests
+        env:
+          REDLINE_TEST_URL: http://localhost:3000
+        run: node --test test/live.test.ts
 
-      - name: Redmine logs
-        if: failure() && steps.scaffold.outputs.ready == 'true'
-        run: docker compose -f dev/redmine/compose.yaml logs --tail=200 redmine
-
-  ci-passed:
-    name: CI passed
-    if: always()
-    needs: [web, desktop, redmine]
-    runs-on: ubuntu-latest
+  native:
+    name: Native build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
     steps:
-      - name: Fail if any job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
-      - run: echo "All CI jobs passed."
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native
+      - name: Smoke test
+        run: |
+          ./bin/redline --version
+          ./bin/redline --help
+          export REDLINE_CONFIG="$RUNNER_TEMP/redline.toml" REDLINE_WORK_TOKEN=x
+          ./bin/redline config init
+          # The template's example server doesn't exist: the query must fail
+          # by naming it, which proves config, query and fetch all run.
+          ./bin/redline query status:open 2>&1 | tee out.txt || true
+          grep -q "redmine.example.com" out.txt

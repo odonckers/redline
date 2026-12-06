@@ -1,48 +1,33 @@
 # Security policy
 
-Redline stores people's Redmine API keys and shows their private project
-data, so we take security reports seriously.
+Redline reads API tokens from your environment and shows your trackers'
+private data, so security reports matter.
 
 ## Supported versions
 
-Redline is pre-1.0. Only the latest release gets security fixes.
+Only the latest release gets security fixes.
 
-| Version        | Supported |
-| -------------- | --------- |
-| Latest release | Yes       |
-| Older releases | No        |
+## Reporting a problem
 
-## Reporting a vulnerability
-
-**Please don't report security problems in public issues, discussions or
-pull requests.**
-
-Report them privately through GitHub:
+Don't report security problems in public issues, discussions or pull
+requests. Report them privately on GitHub:
 
 1. Open the repository's **Security** tab.
 2. Choose **Report a vulnerability**.
-3. Describe the problem, how to reproduce it, which Redline and Redmine
-   versions you used, and what an attacker could do with it.
+3. Describe the problem, how to reproduce it, the Redline and tracker
+   versions, and what an attacker could do with it.
 
-Please don't include real API keys or another person's data in the report.
+Don't include real API tokens or anyone else's data.
 
 ## What to expect
 
-- We'll acknowledge your report within 5 working days.
-- We'll keep you updated as we investigate and agree a disclosure date with
-  you, normally once a fixed release is out.
-- With your permission, we'll credit you in the release notes.
+You'll get a reply within a week. Once a fix ships, the advisory credits you
+unless you'd rather it didn't.
 
-## In scope
+## How Redline handles tokens
 
-- Leaking or mishandling a Redmine API key, username or custom header value
-  (storage, logs, crash reports, network requests to anyone other than the
-  configured Redmine server)
-- Script injection through Redmine content (issue text, comments, custom
-  fields, attachments' names) reaching the app's web view
-- Tauri command or permission misuse that lets web content reach the file
-  system, shell or other native capabilities
-- Insecure update or installer behaviour
-
-Problems in Redmine itself should go to the
-[Redmine project](https://www.redmine.org/projects/redmine/wiki/Security_Advisories).
+- Tokens come only from environment variables, never from the config file.
+- Redline sends a provider's token and headers only to that provider's
+  server, and never follows a redirect to another host.
+- The cache in `$XDG_CACHE_HOME/redline` holds tracker replies, not tokens.
+  `redline cache clear` deletes it.

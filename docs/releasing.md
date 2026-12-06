@@ -1,76 +1,42 @@
-# Releasing Redline
+# Releasing
 
-Releases are built by [the Release workflow](../.github/workflows/release.yml)
-when a version tag is pushed. It makes a draft GitHub release with:
+A release is a `v*` tag on `main`. The release workflow does the rest:
 
-- **macOS:** a universal `.dmg` (Apple silicon and Intel)
-- **Windows:** an `.msi` and a setup `.exe`
+1. Checks that the tag matches the version in `package.json`.
+2. Builds native binaries for macOS (Apple silicon and Intel) and Linux (x64 and arm64).
+3. Creates the GitHub release, with notes from `git-cliff`.
+4. Publishes `redline-tui` to npm with provenance.
+5. Opens a pull request that updates `Formula/redline.rb` with the new checksums.
 
-A maintainer reviews the draft and publishes it.
+## One-time setup
 
-## Cutting a release
+Do these once, in the repository settings on GitHub:
 
-1. Set the new version in `package.json` (the app and installers read it from
-   there) and merge that change to `main`.
-2. Tag the merge commit and push the tag:
+- **npm token.** Create a granular access token on npmjs.com that can publish `redline-tui`. Save it as the `NPM_TOKEN` repository secret. Without it, the release still happens but npm is skipped, with a warning.
+- **Pages.** Under Settings > Pages, set the source to "GitHub Actions". The site workflow deploys `site/` on every push to `main`.
+- **Formula pull requests.** Under Settings > Actions > General, turn on "Allow GitHub Actions to create and approve pull requests".
 
-   ```sh
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
+A pull request opened with the workflow's own token doesn't start CI. Close and reopen it, or push to its branch, to run the checks before you merge it.
 
-3. Wait for both installer jobs, then open the draft release on GitHub, write
-   the notes and publish it.
+## Cut a release
 
-Every 0.x release, and any tag with a hyphen like `v1.1.0-beta.1`, is marked
-as a pre-release. The draft's notes already explain how to open an unsigned
-build; take that part out once Redline is signed. To
-rebuild an existing tag, run the workflow by hand from the Actions tab and
-give it the tag.
-
-You can also release without pushing a tag: run the Release workflow by hand
-on `main`, give it the version tag (it must match `package.json`), and tick
-**publish**. It creates the tag, builds both installers and publishes the
-release once they're attached.
-
-## Signing
-
-Without signing, macOS Gatekeeper and Windows SmartScreen warn people when
-they open Redline. Signing turns on by itself once these repository secrets
-exist; nothing in the workflow needs to change.
-
-### macOS
-
-Needs an Apple Developer Program membership.
-
-| Secret | What it is |
-| --- | --- |
-| `APPLE_CERTIFICATE` | A "Developer ID Application" certificate exported as `.p12`, base64-encoded |
-| `APPLE_CERTIFICATE_PASSWORD` | The password you gave the `.p12` export |
-| `APPLE_SIGNING_IDENTITY` | The certificate's name, like `Developer ID Application: Your Name (TEAMID)` |
-| `APPLE_ID` | The Apple ID used to notarize |
-| `APPLE_PASSWORD` | An app-specific password for that Apple ID |
-| `APPLE_TEAM_ID` | The 10-character team ID |
-
-The first three sign the app. The last three also notarize it, which macOS
-needs before it opens a downloaded app without a warning.
-
-### Windows
-
-Needs a code-signing certificate from a certificate authority.
-
-| Secret | What it is |
-| --- | --- |
-| `WINDOWS_CERTIFICATE` | The certificate as a `.pfx`, base64-encoded |
-| `WINDOWS_CERTIFICATE_PASSWORD` | The `.pfx` password |
-
-Certificates that live in a hardware token or a cloud service (such as Azure
-Trusted Signing) can't be exported as a `.pfx`; those need a custom
-`bundle.windows.signCommand` instead. Open an issue if you need that.
-
-To base64-encode a file for a secret:
+Start from an up-to-date `main` with a clean tree:
 
 ```sh
-base64 -i certificate.p12 | pbcopy        # macOS
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx")) | Set-Clipboard  # PowerShell
+npm version minor          # or patch, or major
+git push --follow-tags
 ```
+
+`npm version` bumps `package.json`, writes `src/version.ts`, regenerates `CHANGELOG.md`, commits, and tags. Pushing the tag starts the release workflow.
+
+When it finishes:
+
+1. Check the release page has four `.tar.gz` files and their `.sha256` files.
+2. Check `npm view redline-tui version` shows the new version.
+3. Merge the formula pull request, then run `brew upgrade redline` to try it.
+
+## If something fails
+
+- **Tag doesn't match `package.json`.** Delete the tag locally and on GitHub, fix the version, and tag again.
+- **A binary build fails.** Fix it on `main` and cut a patch release. Don't move a published tag.
+- **npm publish fails.** Rerun the `npm` job from the workflow run once the cause is fixed. npm refuses to publish the same version twice, so a version that did publish stays published.

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Redline">
+  <rect width="128" height="128" rx="26" fill="#1a1312"/>
+  <rect x="1" y="1" width="126" height="126" rx="25" fill="none" stroke="#3a2a28" stroke-width="2"/>
+  <path d="M30 40 L54 64 L30 88" fill="none" stroke="#f4efee" stroke-width="11" stroke-linecap="square" stroke-linejoin="miter"/>
+  <rect x="66" y="40" width="30" height="48" fill="#e5484d"/>
+</svg>
