@@ -60,12 +60,11 @@ interface Viewport {
   /** Rows of the list last drawn, for half-page moves. */
   listRows: number
   detailRows: number
-  detailLines: number
 }
 
 export function createView(store: Store, workspace: Workspace) {
   const { state } = store
-  const viewport: Viewport = { sidebarTop: 0, listTop: 0, listRows: 10, detailRows: 10, detailLines: 0 }
+  const viewport: Viewport = { sidebarTop: 0, listTop: 0, listRows: 10, detailRows: 10 }
   let markdown: ReturnType<typeof createMarkdown> | null = null
 
   function keepInView(cursor: number, top: number, rows: number): number {
@@ -139,6 +138,13 @@ export function createView(store: Store, workspace: Workspace) {
     put(ago(item.updated), widths.time, MUTED)
   }
 
+  function emptyNote(): string {
+    if (state.list.loading) return "Loading…"
+    if (state.list.error) return state.list.error
+    if (state.filters.list) return `Nothing loaded matches "${state.filters.list}".`
+    return "Nothing here. Press s to query, or pick a view on the left."
+  }
+
   function drawList(frame: Frame, rect: Rect, focused: boolean): void {
     const { list } = state
     const items = store.visibleItems()
@@ -148,14 +154,7 @@ export function createView(store: Store, workspace: Workspace) {
     const body: Rect = { x: rect.x, y: rect.y + 1, columns: rect.columns, rows: Math.max(0, rect.rows - 1) }
     viewport.listRows = body.rows
     if (items.length === 0) {
-      const note = list.loading
-        ? "Loading…"
-        : list.error
-          ? list.error
-          : state.filters.list
-            ? `Nothing loaded matches "${state.filters.list}".`
-            : "Nothing here. Press s to query, or pick a view on the left."
-      const lines = wrap(note, Math.max(10, body.columns - 4)).slice(0, body.rows)
+      const lines = wrap(emptyNote(), Math.max(10, body.columns - 4)).slice(0, body.rows)
       lines.forEach((line, index) => row(frame, { ...body, x: body.x + 2 }, body.y + 1 + index, line, list.error && !list.loading ? ERROR : MUTED))
       return
     }
@@ -226,7 +225,6 @@ export function createView(store: Store, workspace: Workspace) {
     if (detail.loading) lines.push([], [{ text: "Loading…", style: frame.styles.style(MUTED) }])
     if (detail.error) lines.push([], [{ text: detail.error, style: frame.styles.style(ERROR) }])
     viewport.detailRows = inner.rows
-    viewport.detailLines = lines.length
     detail.scroll = Math.max(0, Math.min(detail.scroll, lines.length - inner.rows))
     drawLines(frame, inner, lines, detail.scroll)
     if (focused && lines.length > inner.rows) {
@@ -235,8 +233,8 @@ export function createView(store: Store, workspace: Workspace) {
     }
   }
 
-  function drawDivider(frame: Frame, x: number, rect: Rect): void {
-    for (let y = rect.y; y < rect.y + rect.rows; y++) text(frame, x, y, "│", frame.styles.style(MUTED))
+  function drawDivider(frame: Frame, rect: Rect): void {
+    for (let y = rect.y; y < rect.y + rect.rows; y++) text(frame, rect.x, y, "│", frame.styles.style(MUTED))
   }
 
   function networkText(): string {
@@ -380,10 +378,10 @@ export function createView(store: Store, workspace: Workspace) {
         const sizes = detailShown ? [sidebarWidth, 1, -3, 1, -2] : [sidebarWidth, 1, -1]
         const [sidebar, divider, list, divider2, detail] = split(body, "columns", sizes)
         if (sidebar) drawSidebar(frame, sidebar, state.pane === "sidebar")
-        if (divider) drawDivider(frame, divider.x, divider)
+        if (divider) drawDivider(frame, divider)
         if (list) drawList(frame, list, state.pane === "list")
         if (divider2 && detail) {
-          drawDivider(frame, divider2.x, divider2)
+          drawDivider(frame, divider2)
           drawDetail(frame, detail, state.pane === "detail")
         }
       }

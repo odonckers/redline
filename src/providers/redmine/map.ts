@@ -211,12 +211,11 @@ export function catalogOf(statuses: unknown, trackers: unknown, priorities: unkn
   }
 }
 
-export function pageOf(value: unknown): { items: unknown[]; total: number | null; offset: number } {
+export function pageOf(value: unknown): { items: unknown[]; total: number | null } {
   const raw = record(value, "reply")
   return {
     items: list(raw.issues, "issues"),
     total: maybeNumber(raw.total_count),
-    offset: maybeNumber(raw.offset) ?? 0,
   }
 }
 

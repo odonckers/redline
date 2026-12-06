@@ -114,9 +114,5 @@ export function createKeymap(bindings: readonly Binding[] = BINDINGS) {
     pending(): string {
       return count + pending.join("")
     },
-    reset(): void {
-      pending = []
-      count = ""
-    },
   }
 }

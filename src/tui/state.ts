@@ -77,7 +77,7 @@ export const MY_WORK: Source = {
   query: "assignee:me status:open sort:-updated",
 }
 
-function providerSources(name: ProviderName): Source[] {
+function providerSources(name: ProviderName): [Source, Source, Source] {
   return [
     { id: `${name}:mine`, label: "Assigned to me", provider: name, query: "assignee:me status:open sort:-updated" },
     { id: `${name}:reported`, label: "Reported by me", provider: name, query: "author:me status:open sort:-updated" },
@@ -140,7 +140,7 @@ export function createStore(config: Config, workspace: Workspace, redraw: () => 
   const initial =
     config.views.length > 0 || workspace.slots.filter((slot) => slot.ready).length > 1
       ? MY_WORK
-      : (providerSources(config.defaultProvider)[0] ?? MY_WORK)
+      : providerSources(config.defaultProvider)[0]
 
   const state: State = {
     pane: "list",
