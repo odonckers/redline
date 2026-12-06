@@ -12,8 +12,6 @@ export type Action =
   | "open"
   | "back"
   | "filter"
-  | "nextMatch"
-  | "prevMatch"
   | "query"
   | "command"
   | "reload"
@@ -47,8 +45,6 @@ export const BINDINGS: readonly Binding[] = [
   { keys: ["enter"], action: "open", help: "Open what's under the cursor" },
   { keys: ["escape"], action: "back", help: "Close, or go back a pane" },
   { keys: ["/"], action: "filter", help: "Filter what's loaded (no requests)" },
-  { keys: ["n"], action: "nextMatch", help: "Next match" },
-  { keys: ["N"], action: "prevMatch", help: "Previous match" },
   { keys: ["s"], action: "query", help: "Query the tracker" },
   { keys: [":"], action: "command", help: "Command line" },
   { keys: ["r"], action: "reload", help: "Reload from the tracker" },

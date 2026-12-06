@@ -24,18 +24,18 @@ import { itemKey, type Row, type Store } from "./state.ts"
 
 export const ACCENT: StyleInput = { fg: 1 }
 const ACCENT_BADGE: StyleInput = { fg: 15, bg: 1, bold: true }
-const MUTED: StyleInput = { fg: 8 }
+const MUTED: StyleInput = { dim: true }
 const HEADING: StyleInput = { bold: true }
 const CURSOR_FOCUSED: StyleInput = { inverse: true }
-const CURSOR_BLURRED: StyleInput = { bg: 236 }
+const CURSOR_BLURRED: StyleInput = { bold: true }
 const ERROR: StyleInput = { fg: 1, bold: true }
 
 const CATEGORY: Record<StatusCategory, StyleInput> = {
-  backlog: { fg: 8 },
+  backlog: { dim: true },
   todo: {},
   active: { fg: 3 },
   done: { fg: 2 },
-  canceled: { fg: 8, strikethrough: true },
+  canceled: { dim: true, strikethrough: true },
 }
 
 const KIND_MARK = { theme: "◆", epic: "◈", story: "▲", task: "●", bug: "✕" } as const
@@ -127,7 +127,8 @@ export function createView(store: Store, workspace: Workspace) {
     let x = rect.x + 1
     const put = (value: string, width: number, extra: StyleInput = {}) => {
       if (width <= 0) return
-      text(frame, x, y, truncate(value, width - 1), frame.styles.style({ ...extra, ...style }), rect)
+      // A focused row is drawn in one inverted colour, so cell colours don't fight it.
+      text(frame, x, y, truncate(value, width - 1), frame.styles.style(style.inverse ? style : { ...extra, ...style }), rect)
       x += width
     }
     put(item.ref, widths.ref, MUTED)
@@ -254,7 +255,7 @@ export function createView(store: Store, workspace: Workspace) {
   }
 
   function drawStatus(frame: Frame, rect: Rect, pending: string): void {
-    paint(frame, rect, frame.styles.style({ bg: 235 }))
+
     const typing = state.prompt !== null || state.overlay?.kind === "comment"
     const mode = typing ? " INSERT " : " NORMAL "
     let x = text(frame, rect.x, rect.y, mode, frame.styles.style(typing ? { fg: 0, bg: 3, bold: true } : ACCENT_BADGE))
@@ -265,15 +266,15 @@ export function createView(store: Store, workspace: Workspace) {
     const total = list.total !== null && list.total !== items.length && !state.filters.list ? ` of ${list.total}` : ""
     const approx = list.approximate ? " ≈" : ""
     const filter = state.filters.list ? `  /${state.filters.list}` : ""
-    x = text(frame, x + 1, rect.y, `${position}${more}${total}${approx}${filter}`, frame.styles.style({ bg: 235 }))
-    if (list.at !== null && !list.loading) x = text(frame, x + 2, rect.y, `as of ${ago(new Date(list.at).toISOString())}`, frame.styles.style({ ...MUTED, bg: 235 }))
+    x = text(frame, x + 1, rect.y, `${position}${more}${total}${approx}${filter}`, frame.styles.style({}))
+    if (list.at !== null && !list.loading) x = text(frame, x + 2, rect.y, `as of ${ago(new Date(list.at).toISOString())}`, frame.styles.style(MUTED))
     const right = [pending, networkText()].filter(Boolean).join("  ")
     const rightX = rect.x + rect.columns - widthOf(right) - 1
     if (state.message) {
       const room = Math.max(0, rightX - x - 3)
-      text(frame, x + 2, rect.y, truncate(state.message.text, room), frame.styles.style({ ...(state.message.tone === "error" ? ERROR : {}), bg: 235 }))
+      text(frame, x + 2, rect.y, truncate(state.message.text, room), frame.styles.style(state.message.tone === "error" ? ERROR : {}))
     }
-    if (right) text(frame, rightX, rect.y, right, frame.styles.style({ ...MUTED, bg: 235 }))
+    if (right) text(frame, rightX, rect.y, right, frame.styles.style(MUTED))
   }
 
   function drawPrompt(frame: Frame, rect: Rect, onSubmit: (value: string) => void): void {
@@ -376,7 +377,7 @@ export function createView(store: Store, workspace: Workspace) {
         else drawList(frame, body, true)
       } else {
         const sidebarWidth = Math.min(34, Math.max(24, Math.floor(body.columns * 0.2)))
-        const sizes = detailShown ? [sidebarWidth, 1, -1, 1, -1] : [sidebarWidth, 1, -1]
+        const sizes = detailShown ? [sidebarWidth, 1, -3, 1, -2] : [sidebarWidth, 1, -1]
         const [sidebar, divider, list, divider2, detail] = split(body, "columns", sizes)
         if (sidebar) drawSidebar(frame, sidebar, state.pane === "sidebar")
         if (divider) drawDivider(frame, divider.x, divider)

@@ -181,8 +181,9 @@ export function createStore(config: Config, workspace: Workspace, redraw: () => 
       rows.push(...projectRows(slot.name, projects))
     }
     const selected = visibleRows()[state.sidebarCursor]
+    const keep = selected?.kind === "source" ? selected.source.id : state.list.source.id
     state.rows = rows
-    const again = selected?.kind === "source" ? visibleRows().findIndex((row) => row.kind === "source" && row.source.id === selected.source.id) : -1
+    const again = visibleRows().findIndex((row) => row.kind === "source" && row.source.id === keep)
     state.sidebarCursor = again >= 0 ? again : Math.min(state.sidebarCursor, Math.max(0, visibleRows().length - 1))
   }
 
