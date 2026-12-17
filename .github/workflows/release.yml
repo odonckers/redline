@@ -1,52 +1,95 @@
-# Releases a version. Only release-pr.yml runs it, after it tags a merged
-# release PR. npm trusts release-pr.yml, the calling workflow, so a release
-# run any other way couldn't publish to npm.
+# Releases redline. Run it by hand from main: Actions > Release > Run workflow.
 #
-# 1. Builds native binaries for macOS and Linux, on Intel and Arm.
-# 2. Creates the GitHub release with the binaries and notes from git-cliff.
-# 3. Waits for approval of the `release` environment.
-# 4. Publishes redline-tui to npm with trusted publishing (no token).
-# 5. Pushes the new formula to the Homebrew tap, odonckers/homebrew-tap.
+# There is no release PR. Approving the `release` environment on the first job
+# is the go-ahead. That job then:
 #
-# The `release` environment, and the TAP_DEPLOY_KEY secret in it, come from
-# odonckers/infra. See docs/releasing.md.
+# 1. Sets the version with `npm version`, which also writes src/version.ts and
+#    CHANGELOG.md. With no version given, git-cliff picks it from the commits
+#    (cliff.toml, [bump]).
+# 2. Commits it to main as "chore(release): vX.Y.Z", tags it, and pushes both
+#    with RELEASE_DEPLOY_KEY, the one key main's rules let through.
+#
+# The rest runs from that tag:
+#
+# 3. Builds native binaries for macOS and Linux, on Intel and Arm.
+# 4. Creates the GitHub release with the binaries and notes from git-cliff.
+# 5. Waits for a second approval of the `release` environment.
+# 6. Publishes redline-tui to npm with trusted publishing (no token). npm
+#    trusts this workflow, release.yml.
+# 7. Pushes the new formula to the Homebrew tap, odonckers/homebrew-tap.
+#
+# The `release` environment, and the RELEASE_DEPLOY_KEY and TAP_DEPLOY_KEY
+# secrets in it, come from odonckers/infra. See docs/releasing.md.
 
 name: Release
 
 on:
-  workflow_call:
+  workflow_dispatch:
     inputs:
-      tag:
-        description: The tag to release, such as v0.2.0
+      version:
+        description: The version, such as 0.3.0. Leave empty to let git-cliff pick it.
         type: string
-        required: true
+        required: false
 
 permissions:
   contents: read
 
-env:
-  TAG: ${{ inputs.tag }}
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  check:
-    name: Check the tag
+  version:
+    name: Commit and tag the version
     runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.commit.outputs.tag }}
+      version: ${{ steps.commit.outputs.version }}
     steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run releases from main."
+          exit 1
+      # Pushes over SSH with the release key, which may push to main.
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.TAG }}
-      - id: version
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - id: commit
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          version="${TAG#v}"
-          test "$version" = "$(node -p 'require("./package.json").version')" \
-            || { echo "::error::The tag $TAG doesn't match package.json"; exit 1; }
+          version="${VERSION:-$(npx git-cliff --bumped-version 2> /dev/null)}"
+          version="${version#v}"
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+            echo "::error::$tag is already tagged. Nothing to release."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The `version` script in package.json writes src/version.ts and
+          # CHANGELOG.md and stages them.
+          npm version "$version" --no-git-tag-version
+          git add package.json package-lock.json
+          git commit -m "chore(release): $tag"
+          git tag -a "$tag" -m "$version"
+          git push --atomic origin HEAD:main "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   binaries:
     name: Binary (${{ matrix.target }})
-    needs: check
+    needs: version
     runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
@@ -58,7 +101,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.version.outputs.tag }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -78,14 +121,14 @@ jobs:
 
   release:
     name: GitHub release
-    needs: [check, binaries]
+    needs: [version, binaries]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.version.outputs.tag }}
           fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
@@ -99,13 +142,13 @@ jobs:
           OUTPUT: notes.md
       - uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ env.TAG }}
+          tag_name: ${{ needs.version.outputs.tag }}
           body_path: notes.md
           files: release/*
 
   npm:
     name: Publish to npm
-    needs: [check, release]
+    needs: [version, release]
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -114,7 +157,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.version.outputs.tag }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -132,7 +175,7 @@ jobs:
 
   homebrew:
     name: Update the Homebrew tap
-    needs: [check, release]
+    needs: [version, release]
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -153,7 +196,7 @@ jobs:
       - name: Push the formula
         working-directory: tap
         env:
-          VERSION: ${{ needs.check.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           node ../redline/scripts/formula.mjs "$VERSION" ../release
           git config user.name "github-actions[bot]"
