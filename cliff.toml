@@ -38,7 +38,7 @@ commit_parsers = [
 skip_tags = ""
 tag_pattern = "v[0-9].*"
 
-# Next version for the release PR (git-cliff --bumped-version). Before 1.0,
+# Next version for the Release workflow (git-cliff --bumped-version). Before 1.0,
 # a breaking change bumps the minor version and anything else the patch.
 [bump]
 features_always_bump_minor = false
