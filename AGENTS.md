@@ -1,6 +1,7 @@
 # Notes for coding agents
 
-Read CONTRIBUTING.md and docs/design.md first. Then:
+Follow [odonckers/conventions](https://github.com/odonckers/conventions) and read
+CONTRIBUTING.md and docs/design.md first. Redline's own rules:
 
 - Node.js 24+. Run `npm run typecheck` and `npm test` before you finish.
   Run `npm run build:native` when you change imports or use new syntax:
@@ -13,4 +14,3 @@ Read CONTRIBUTING.md and docs/design.md first. Then:
   screen reads that table, and the docs list the same keys.
 - User-facing behaviour is described in docs/design.md and site/content/.
   Change them with the code.
-- Commits are lowercase Conventional Commits. Don't edit CHANGELOG.md.
