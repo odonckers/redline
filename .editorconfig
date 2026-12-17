@@ -1,3 +1,5 @@
+# Managed by odonckers/conventions (shared/.editorconfig). Edit it there.
+# https://editorconfig.org
 root = true
 
 [*]
@@ -8,8 +10,12 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
-[*.rs]
+[*.{rs,swift,kt,kts,java,py,cs}]
 indent_size = 4
 
 [*.md]
+# Two trailing spaces are a line break in Markdown.
 trim_trailing_whitespace = false
+
+[{Makefile,*.mk}]
+indent_style = tab
