@@ -40,12 +40,12 @@
   },
   "dependencies": {
     "smol-toml": "^1.9.1",
-    "tui": "^0.2.1"
+    "tui": "^0.5.3"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
     "git-cliff": "^2.14.2",
-    "scriptc": "^0.5.0",
-    "typescript": "^7.0.2"
+    "scriptc": "^0.6.0",
+    "typescript": "^7.1.2"
   }
 }
